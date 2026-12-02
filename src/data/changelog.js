@@ -5,6 +5,15 @@
 // 'perbaikan' (bug fix). Tulis dari sudut pandang pengguna, bukan nama file.
 export const CHANGELOG = [
   {
+    version: '1.29.0',
+    date: '2026-12-03',
+    title: 'Video kursus bisa di-upload langsung',
+    items: [
+      { type: 'baru', text: 'Modul video yang file MP4-nya di-upload ke kursus kini diputar langsung di halaman belajar (bisa di HP), tidak perlu lewat YouTube atau Google Drive.' },
+      { type: 'ubah', text: 'Seperti video YouTube, persentase tonton video upload tercatat dan tombol selesai mengikuti aturan tonton yang sama.' },
+    ],
+  },
+  {
     version: '1.28.1',
     date: '2026-11-24',
     title: 'QR kelas & quiz tidak lagi "not found"',

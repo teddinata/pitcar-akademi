@@ -218,6 +218,16 @@
             <div v-else-if="fileUrl && fileKind === 'image'" class="absolute inset-0 overflow-auto bg-gray-100 flex items-start justify-center p-2">
               <img :src="fileUrl" :alt="activeModule.name" class="max-w-full h-auto bg-white shadow" />
             </div>
+            <!-- Video yang di-upload (mp4): diputar native, posisi tonton tercatat -->
+            <video
+              v-else-if="fileUrl && fileKind === 'video'"
+              :src="fileUrl"
+              controls
+              playsinline
+              preload="metadata"
+              class="absolute inset-0 w-full h-full bg-black"
+              @timeupdate="onFileVideoTime"
+            ></video>
             <iframe
               v-else-if="fileUrl"
               :src="fileUrl"
@@ -630,7 +640,10 @@ async function loadModuleFile(m) {
     // mengirim octet-stream.
     const awal = new TextDecoder().decode(await blob.slice(0, 5).arrayBuffer())
     fileKind.value = ct.includes('pdf') || awal.startsWith('%PDF') ? 'pdf'
-      : ct.startsWith('image/') ? 'image' : 'other'
+      : ct.startsWith('image/') ? 'image'
+      : ct.startsWith('video/') ? 'video' : 'other'
+    // Video upload: tombol selesai ikut aturan tonton seperti YouTube
+    if (fileKind.value === 'video') videoGated.value = true
     fileBlob.value = blob
     _lastObjectUrl = URL.createObjectURL(blob)
     fileUrl.value = _lastObjectUrl
@@ -639,6 +652,13 @@ async function loadModuleFile(m) {
   } finally {
     fileLoading.value = false
   }
+}
+
+function onFileVideoTime(e) {
+  const v = e.target
+  if (!v.duration || !isFinite(v.duration)) return
+  const pct = Math.min(100, Math.round(v.currentTime / v.duration * 100))
+  if (pct > videoWatchPercent.value) videoWatchPercent.value = pct
 }
 
 function getEmbedUrl(url) {
