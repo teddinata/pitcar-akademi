@@ -150,7 +150,7 @@
           <p class="text-sm "><b>{{ preview.questions.length }}</b> soal terbaca.</p>
           <ul v-if="preview.warnings.length" class="space-y-1 u-notice"><li v-for="(w, i) in preview.warnings" :key="i">{{ w }}</li></ul>
           <ol class="max-h-64 space-y-2 overflow-y-auto rounded-xl border-2 border-[color:var(--ink)] p-3 text-sm">
-            <li v-for="(q, i) in preview.questions" :key="i"><span class="text-xs text-[color:var(--ink-soft)]">{{ i + 1 }}<template v-if="q.category"> · {{ q.category }}</template> · kunci {{ q.answer_key || '-' }}</span><template v-if="dupRows.has(i)"> <LChip tone="amber">Sudah ada</LChip></template><br />{{ q.text }}</li>
+            <li v-for="(q, i) in preview.questions" :key="i"><span class="text-xs text-[color:var(--ink-soft)]">{{ i + 1 }}<template v-if="q.category"> · {{ q.category }}</template> · {{ q.answer_type === 'text' ? 'esai' : `kunci ${q.answer_key || '-'}` }}</span><template v-if="dupRows.has(i)"> <LChip tone="amber">Sudah ada</LChip></template><br />{{ q.text }}</li>
           </ol>
           <fieldset v-if="preview.existing">
             <legend class="u-label">{{ isAcademy ? `${labelSet} materi ini` : 'Materi ini' }} sudah punya {{ preview.existing }} soal. Simpan dengan cara:</legend>
@@ -379,7 +379,7 @@ const move = async (q, dir) => {
 // Impor / ekspor
 const downloadTemplate = async () => {
   try {
-    const f = await leaderApi.importTemplate()
+    const f = isAcademy.value ? await leaderApi.importTemplate(topic.value.id, setAktif.value) : await leaderApi.importTemplate()
     downloadBase64(f.filename, f.content)
   } catch (e) { notify.error(e.message) }
 }

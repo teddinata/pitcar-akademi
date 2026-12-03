@@ -5,6 +5,15 @@
 // 'perbaikan' (bug fix). Tulis dari sudut pandang pengguna, bukan nama file.
 export const CHANGELOG = [
   {
+    version: '1.30.1',
+    date: '2026-12-03',
+    title: 'Contoh file impor berisi soal esai',
+    items: [
+      { type: 'perbaikan', text: 'Di Kelas Offline, tombol "Unduh contoh file" kini memberi contoh sesuai set yang dibuka: ada kolom Jenis dan contoh soal esai. Contoh untuk Feedback berisi pertanyaan pilihan dan esai tanpa kunci.' },
+      { type: 'ubah', text: 'Pratinjau impor menandai soal esai dengan "esai", bukan "kunci -".' },
+    ],
+  },
+  {
     version: '1.30.0',
     date: '2026-12-03',
     title: 'Kelas Offline: feedback siswa & soal esai',
