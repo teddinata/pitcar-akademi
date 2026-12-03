@@ -9,7 +9,7 @@
           </p>
           <p class="u-display truncate text-lg font-extrabold leading-tight sm:text-xl">{{ st?.topic || 'Memuat…' }}</p>
         </div>
-        <span v-if="st?.state === 'in_progress'" class="u-timer" :class="timerTone" role="timer" :aria-label="`Sisa waktu ${clock}`">
+        <span v-if="st?.state === 'in_progress' && !fb" class="u-timer" :class="timerTone" role="timer" :aria-label="`Sisa waktu ${clock}`">
           <ClockIcon class="h-5 w-5" />{{ clock }}
         </span>
       </div>
@@ -46,9 +46,10 @@
           <p class="text-sm font-bold text-[color:var(--ink-soft)]">Halo,</p>
           <p class="u-display text-2xl font-extrabold sm:text-3xl">{{ st.participant }}</p>
           <p class="mt-3 text-[15px] leading-relaxed">
-            Anda akan mengerjakan <b>{{ st.kind === 'remedial' ? 'tes susulan' : st.quiz_set === 'pre' ? 'pre-test' : st.quiz_set === 'post' ? 'post-test' : 'assessment' }} materi {{ st.topic }}</b>.
+            <template v-if="fb">Anda akan mengisi <b>feedback materi {{ st.topic }}</b>: {{ st.question_count }} pertanyaan, tanpa batas waktu, tidak dinilai.</template>
+            <template v-else>Anda akan mengerjakan <b>{{ st.kind === 'remedial' ? 'tes susulan' : st.quiz_set === 'pre' ? 'pre-test' : st.quiz_set === 'post' ? 'post-test' : 'assessment' }} materi {{ st.topic }}</b>.</template>
           </p>
-          <dl class="mt-5 grid grid-cols-3 gap-3">
+          <dl v-if="!fb" class="mt-5 grid grid-cols-3 gap-3">
             <div class="rounded-xl border-2 border-[color:var(--ink)] p-3 text-center">
               <dt class="text-xs font-bold text-[color:var(--ink-soft)]">Soal</dt>
               <dd class="u-display text-2xl font-extrabold">{{ st.question_count }}</dd>
@@ -63,7 +64,12 @@
             </div>
           </dl>
           <p v-if="st.instructions" class="mt-5 whitespace-pre-line rounded-xl bg-[color:var(--grid-bg)] p-4 text-[15px] leading-relaxed">{{ st.instructions }}</p>
-          <ul class="mt-4 space-y-1.5 text-sm leading-relaxed">
+          <ul v-if="fb" class="mt-4 space-y-1.5 text-sm leading-relaxed">
+            <li>• Tidak ada jawaban benar atau salah. Tulis sesuai pengalaman Anda di kelas.</li>
+            <li>• Setiap jawaban tersimpan otomatis, termasuk saat mengetik.</li>
+            <li>• Setelah dikirim, jawaban tidak bisa diubah.</li>
+          </ul>
+          <ul v-else class="mt-4 space-y-1.5 text-sm leading-relaxed">
             <li>• Waktu berjalan sejak tombol <b>Mulai</b> ditekan dan tidak berhenti walau halaman ditutup.</li>
             <li>• Setiap jawaban tersimpan otomatis. Saat waktu habis, jawaban terkirim sendiri.</li>
             <li>• Kerjakan sendiri dan tetap di halaman ini sampai selesai.</li>
@@ -71,9 +77,9 @@
           <p v-if="st.open_until" class="mt-3 text-sm font-bold">Tautan berlaku sampai {{ wib(st.open_until) }} WIB.</p>
           <p v-if="error" class="mt-4 font-bold text-[color:var(--merah)]">{{ error }}</p>
           <button class="u-btn u-btn-merah u-btn-besar mt-6 w-full" :disabled="busy" @click="mulai">
-            <PlayIcon class="h-6 w-6" />{{ busy ? 'Menyiapkan soal…' : 'Mulai sekarang' }}
+            <PlayIcon class="h-6 w-6" />{{ busy ? 'Menyiapkan…' : fb ? 'Mulai isi feedback' : 'Mulai sekarang' }}
           </button>
-          <button v-if="kelas" class="mt-3 w-full text-center text-sm font-bold underline" @click="keKelas">Bukan tes saya, kembali ke daftar</button>
+          <button v-if="kelas" class="mt-3 w-full text-center text-sm font-bold underline" @click="keKelas">{{ fb ? 'Bukan untuk saya, kembali ke daftar' : 'Bukan tes saya, kembali ke daftar' }}</button>
         </div>
       </section>
 
@@ -88,7 +94,16 @@
                 <p class="whitespace-pre-line text-[16px] font-semibold leading-relaxed">{{ q.text }}</p>
               </div>
             </div>
-            <div class="mt-4 space-y-2.5" role="radiogroup" :aria-label="`Soal ${i + 1}`">
+            <div v-if="q.answer_type === 'text'" class="mt-4">
+              <label :for="`esai-${q.id}`" class="sr-only">Jawaban soal {{ i + 1 }}</label>
+              <textarea :id="`esai-${q.id}`" :value="q.chosen || ''" rows="4" :maxlength="ESAI_MAX" class="u-garis" placeholder="Tulis jawaban Anda di sini"
+                @input="ketik(q, $event.target.value)" @blur="simpanEsai(q)"></textarea>
+              <p class="mt-1 flex justify-between gap-3 text-xs text-[color:var(--ink-soft)]">
+                <span>{{ timers[q.id] || menyimpanEsai[q.id] ? 'Menyimpan…' : q.chosen ? 'Tersimpan' : 'Belum diisi' }}</span>
+                <span v-if="(q.chosen || '').length > ESAI_MAX - 500" class="tabular-nums">{{ (q.chosen || '').length }}/{{ ESAI_MAX }}</span>
+              </p>
+            </div>
+            <div v-else class="mt-4 space-y-2.5" role="radiogroup" :aria-label="`Soal ${i + 1}`">
               <button
                 v-for="o in q.options" :key="o.key" type="button" role="radio"
                 class="u-opsi" :class="{ 'is-filled': q.chosen === o.key }" :aria-checked="q.chosen === o.key"
@@ -98,7 +113,7 @@
                 <span class="pt-1 text-[15px] leading-relaxed">{{ o.text }}</span>
               </button>
             </div>
-            <p v-if="gagal[q.id]" class="mt-2 text-sm font-bold text-[color:var(--merah)]">Belum tersimpan. Ketuk lagi pilihan Anda.</p>
+            <p v-if="gagal[q.id]" class="mt-2 text-sm font-bold text-[color:var(--merah)]">{{ q.answer_type === 'text' ? 'Belum tersimpan, periksa sinyal. Jawaban dikirim ulang saat Anda lanjut mengetik atau menekan Kirim.' : 'Belum tersimpan. Ketuk lagi pilihan Anda.' }}</p>
           </li>
         </ol>
 
@@ -134,26 +149,32 @@
         <div class="u-card p-6 text-center sm:p-8">
           <span class="u-stempel is-anim">TERKIRIM</span>
           <p class="u-display mt-5 text-2xl font-extrabold">Terima kasih, {{ st.participant }}</p>
-          <p class="mt-1 text-[15px]">
+          <p v-if="fb" class="mt-1 text-[15px]">Feedback {{ st.topic }} sudah terkirim. Masukan Anda dibaca tim Akademi dan mentor.</p>
+          <p v-else class="mt-1 text-[15px]">
             Jawaban {{ st.topic }} {{ st.auto_submitted ? 'terkirim otomatis saat waktu habis' : 'sudah terkirim' }}
             <template v-if="st.submitted_at">pada {{ wib(st.submitted_at) }} WIB</template>.
           </p>
           <template v-if="st.score != null">
             <p class="u-angka mt-5 !text-6xl">{{ fmt(st.score) }}</p>
-            <p class="mt-1 font-bold">{{ st.correct_count }} dari {{ st.question_count }} benar · {{ st.grade }}</p>
+            <p class="mt-1 font-bold">{{ st.correct_count }} dari {{ st.scored_count ?? st.question_count }} {{ st.scored_count != null ? 'soal pilihan ' : '' }}benar · {{ st.grade }}</p>
             <span class="u-chip mt-3" :class="STATUS[st.status]?.chip">{{ STATUS[st.status]?.label }}</span>
           </template>
-          <p v-else class="mt-4 rounded-xl bg-[color:var(--grid-bg)] p-4 text-[15px]">Nilai akan diumumkan oleh HR setelah peninjauan.</p>
-          <button v-if="kelas" class="u-btn mt-5" @click="keKelas">Kembali ke daftar tes</button>
+          <p v-else-if="!fb" class="mt-4 rounded-xl bg-[color:var(--grid-bg)] p-4 text-[15px]">Nilai akan diumumkan oleh HR setelah peninjauan.</p>
+          <button v-if="kelas" class="u-btn mt-5" @click="keKelas">{{ fb ? 'Kembali ke daftar' : 'Kembali ke daftar tes' }}</button>
         </div>
 
         <div v-if="st.review?.length" class="mt-6 space-y-4">
           <h2 class="u-display text-xl font-extrabold">Pembahasan</h2>
           <article v-for="(r, i) in st.review" :key="r.id" class="u-card p-4 sm:p-5">
             <div class="flex items-start gap-3">
-              <span class="u-nomor !h-9 !w-9 !text-base" :class="r.correct ? '!bg-[color:var(--hijau)]' : '!bg-[color:var(--merah)]'">{{ i + 1 }}</span>
+              <span class="u-nomor !h-9 !w-9 !text-base" :class="r.answer_type === 'text' ? '' : r.correct ? '!bg-[color:var(--hijau)]' : '!bg-[color:var(--merah)]'">{{ i + 1 }}</span>
               <p class="whitespace-pre-line pt-1 font-semibold leading-relaxed">{{ r.text }}</p>
             </div>
+            <template v-if="r.answer_type === 'text'">
+              <p class="mt-3 text-sm font-bold">Jawaban Anda (esai, dinilai terpisah)</p>
+              <p class="mt-1 whitespace-pre-line break-words rounded-lg border-2 border-[color:var(--ink)] p-3 text-[15px] leading-relaxed text-[color:var(--biru)]">{{ r.chosen || 'Tidak dijawab' }}</p>
+            </template>
+            <template v-else>
             <ul class="mt-3 space-y-1.5 text-[15px]">
               <li v-for="o in r.options" :key="o.key" class="flex gap-2 rounded-lg px-2 py-1.5"
                   :class="o.key === r.key ? 'bg-green-100 font-bold' : (o.key === r.chosen ? 'bg-red-100' : '')">
@@ -161,6 +182,7 @@
               </li>
             </ul>
             <p class="mt-2 text-sm font-bold">{{ r.chosen ? `Jawaban Anda: ${r.chosen}` : 'Tidak dijawab' }} · Kunci: {{ r.key || '-' }}</p>
+            </template>
             <p v-if="r.explanation" class="mt-2 rounded-lg bg-[color:var(--grid-bg)] p-3 text-sm leading-relaxed">{{ r.explanation }}</p>
           </article>
         </div>
@@ -176,9 +198,9 @@
     <!-- Konfirmasi kirim -->
     <div v-if="tanyaKirim" class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" @click.self="tanyaKirim = false">
       <div class="u-card w-full max-w-md rounded-b-none p-6 sm:rounded-b-[var(--radius)]" role="dialog" aria-modal="true" aria-labelledby="judul-kirim">
-        <p id="judul-kirim" class="u-display text-xl font-extrabold">Kirim jawaban sekarang?</p>
+        <p id="judul-kirim" class="u-display text-xl font-extrabold">{{ fb ? 'Kirim feedback sekarang?' : 'Kirim jawaban sekarang?' }}</p>
         <p class="mt-2 text-[15px]">
-          <template v-if="belum">Masih ada <b>{{ belum }} soal</b> yang belum dijawab. </template>
+          <template v-if="belum">Masih ada <b>{{ belum }} {{ fb ? 'pertanyaan' : 'soal' }}</b> yang belum dijawab. </template>
           Setelah dikirim, jawaban tidak bisa diubah.
         </p>
         <p v-if="error" class="mt-3 font-bold text-[color:var(--merah)]">{{ error }}</p>
@@ -224,6 +246,11 @@ const tanyaKirim = ref(false)
 const gagal = reactive({})
 const menyimpan = ref(0)
 const sisa = ref(null) // detik, dihitung dari waktu server
+const fb = computed(() => st.value?.quiz_set === 'feedback') // feedback: tanpa timer & nilai
+const ESAI_MAX = 4000
+const timers = reactive({}) // simpan esai tertunda per soal (debounce ketikan)
+const menyimpanEsai = reactive({})
+const tersimpan = {} // teks esai terakhir yang sudah sampai server
 let deadline = 0
 let ticker = null
 let autoSent = false
@@ -254,6 +281,7 @@ async function lanjutSebagaiPeserta() {
 
 function terima(data) {
   st.value = data
+  for (const q of data.questions || []) if (q.answer_type === 'text') tersimpan[q.id] = q.chosen || ''
   if (data.state === 'in_progress' && data.seconds_left != null) {
     deadline = Date.now() + data.seconds_left * 1000
     tick()
@@ -313,10 +341,41 @@ async function jawab(q, key) {
   }
 }
 
+function ketik(q, val) {
+  q.chosen = val
+  clearTimeout(timers[q.id])
+  timers[q.id] = setTimeout(() => simpanEsai(q), 800)
+}
+
+async function simpanEsai(q) {
+  clearTimeout(timers[q.id])
+  delete timers[q.id]
+  const val = q.chosen || ''
+  if (tersimpan[q.id] === val || st.value?.state !== 'in_progress') return
+  menyimpanEsai[q.id] = true
+  menyimpan.value++
+  try {
+    const res = await call('answer', { question_id: q.id, key: val })
+    if (res && !res.saved && res.state === 'submitted') terima(await call('open'))
+    else {
+      tersimpan[q.id] = val
+      delete gagal[q.id]
+      if (res?.seconds_left != null) deadline = Date.now() + res.seconds_left * 1000
+    }
+  } catch {
+    gagal[q.id] = true
+  } finally {
+    delete menyimpanEsai[q.id]
+    menyimpan.value--
+  }
+}
+
 async function kirim(otomatis = false) {
   busy.value = true
   error.value = ''
   try {
+    // esai yang belum terkirim (masih dalam jeda ketik / gagal karena sinyal) disimpan dulu
+    await Promise.all((st.value?.questions || []).filter((q) => q.answer_type === 'text' && tersimpan[q.id] !== (q.chosen || '')).map(simpanEsai))
     terima(await call('submit'))
     tanyaKirim.value = false
     window.scrollTo({ top: 0 })
@@ -332,7 +391,7 @@ function onVisibility() {
   if (document.visibilityState === 'hidden' && st.value?.state === 'in_progress') call('focus').catch(() => {})
 }
 
-const terjawab = computed(() => (st.value?.questions || []).filter((q) => q.chosen).length)
+const terjawab = computed(() => (st.value?.questions || []).filter((q) => String(q.chosen || '').trim()).length)
 const belum = computed(() => (st.value?.questions?.length || 0) - terjawab.value)
 const progress = computed(() => (st.value?.questions?.length ? (terjawab.value / st.value.questions.length) * 100 : 0))
 const simpanTeks = computed(() => (menyimpan.value ? 'Menyimpan…' : 'Jawaban tersimpan otomatis'))
@@ -353,6 +412,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   clearInterval(ticker)
+  Object.values(timers).forEach(clearTimeout)
   document.removeEventListener('visibilitychange', onVisibility)
 })
 </script>

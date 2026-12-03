@@ -54,6 +54,7 @@ export const leaderApi = {
   quizSessionClose: (topicId) => op('quiz_session_close', { topic_id: topicId }),
   quizSessionStatus: (topicId) => op('quiz_session_status', { topic_id: topicId }),
   quizGrid: (programId) => op('quiz_grid', { program_id: programId }),
+  setAnswers: (topicId, quizSet) => op('set_answers', { topic_id: topicId, quiz_set: quizSet }),
   attemptManual: (payload) => op('attempt_manual', payload),
 }
 

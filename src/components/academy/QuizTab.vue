@@ -1,5 +1,6 @@
 <!-- Tab Quiz Kelas Offline: per minggu, sub-tab Soal & QR | Nilai.
-     Kirim quiz = buka sesi QR pre-test/post-test di layar kelas; siswa scan, pilih nama + 4 digit WA.
+     Kirim quiz = buka sesi QR pre-test/post-test/feedback di layar kelas; siswa scan, pilih nama + 4 digit WA.
+     Feedback tidak dinilai: hasilnya dibaca lewat Lihat jawaban, tidak masuk tabel Nilai.
      Soal dikelola per set (impor/salin hanya mengisi set itu). Nilai yang terlewat bisa diisi manual. -->
 <template>
   <section class="space-y-4">
@@ -13,7 +14,7 @@
 
     <div v-if="!program.topics.length" class="u-card p-8 text-center font-bold">Kurikulum masih kosong. Isi kurikulum dulu di tab Kurikulum.</div>
     <div v-else class="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <WeekNav v-model="minggu" :weeks="mingguList" :lengkap="(w) => w.topics.filter((t) => t.question_count).length" label="ada quiz" />
+      <WeekNav v-model="minggu" :weeks="mingguList" :lengkap="(w) => w.topics.filter((t) => jumlahQuiz(t)).length" label="ada quiz" />
 
       <!-- Soal & QR -->
       <ul v-if="bagian === 'soal'" class="u-card h-fit divide-y-2 divide-[color:var(--ink)]/15 overflow-hidden">
@@ -33,9 +34,10 @@
                   <b class="block">{{ set.label }}<span v-if="t.session_set === set.v" class="ml-1 text-[color:var(--merah)]">· sesi terbuka</span></b>
                   <span class="tabular-nums text-[color:var(--ink-soft)]">{{ statusSet(t, set.v) }}</span>
                 </span>
+                <button v-if="set.v === 'feedback' && t.feedback_done" type="button" class="u-btn !min-h-8 !px-2.5 !text-xs" @click="lihatJawaban(t, set)">Hasil</button>
                 <button type="button" class="u-btn u-btn-merah !min-h-8 !px-2.5 !text-xs" :disabled="!jumlah(t, set.v)"
                   :title="jumlah(t, set.v) ? `QR ${set.label}` : 'Belum ada soal'" @click="bukaSesi(t, set.v)">
-                  <QrCodeIcon class="h-4 w-4" aria-hidden="true" />QR
+                  <QrCodeIcon class="h-4 w-4" aria-hidden="true" />QR<span class="sr-only"> {{ set.label }} {{ t.name }}</span>
                 </button>
               </div>
             </div>
@@ -50,18 +52,22 @@
                 <ArrowUpTrayIcon class="h-4 w-4" aria-hidden="true" />Impor ke {{ labelSet }}
                 <input type="file" accept=".xlsx,.csv" class="sr-only" :disabled="sibuk" @change="impor(t, $event)" />
               </label>
-              <button type="button" class="u-btn !min-h-9" :disabled="sibuk || !jumlah(t, setLain)" @click="salin(t)"><DocumentDuplicateIcon class="h-4 w-4" />Salin dari {{ setLain === 'pre' ? 'pre-test' : 'post-test' }}</button>
-              <router-link :to="`/dashboard/akademi-offline/materi/${t.id}?set=${setAktif}`" class="u-btn !min-h-9"><PencilSquareIcon class="h-4 w-4" />Tambah / ubah soal</router-link>
+              <button v-if="setLain" type="button" class="u-btn !min-h-9" :disabled="sibuk || !jumlah(t, setLain)" @click="salin(t)"><DocumentDuplicateIcon class="h-4 w-4" />Salin dari {{ setLain === 'pre' ? 'pre-test' : 'post-test' }}</button>
+              <router-link :to="`/dashboard/akademi-offline/materi/${t.id}?set=${setAktif}`" class="u-btn !min-h-9"><PencilSquareIcon class="h-4 w-4" />Tambah / ubah {{ setAktif === 'feedback' ? 'pertanyaan' : 'soal' }}</router-link>
+              <button type="button" class="u-btn !min-h-9" :disabled="!jumlah(t, setAktif)" @click="lihatJawaban(t, SET.find((x) => x.v === setAktif))"><EyeIcon class="h-4 w-4" />Lihat jawaban</button>
             </div>
-            <p class="mt-2 text-xs text-[color:var(--ink-soft)]">Impor hanya menambah ke {{ labelSet }}. 10 soal pre-test + 10 soal post-test tetap 10 + 10.</p>
+            <p class="mt-2 text-xs text-[color:var(--ink-soft)]">{{ setAktif === 'feedback'
+              ? 'Feedback tidak dinilai dan tanpa batas waktu. Pertanyaan bisa pilihan (mis. skala 1–5) atau esai untuk jawaban teks bebas.'
+              : `Impor hanya menambah ke ${labelSet}. 10 soal pre-test + 10 soal post-test tetap 10 + 10. Soal esai dibaca lewat Lihat jawaban, tidak dinilai otomatis.` }}</p>
             <p v-if="!soal[t.id]" class="mt-3 text-sm">Memuat soal…</p>
             <ol v-else-if="soalSet(t).length" class="mt-3 space-y-1.5 text-sm">
               <li v-for="(q, i) in soalSet(t)" :key="q.id" class="flex items-start gap-3 rounded-lg border-2 border-[color:var(--ink)]/20 px-3 py-1.5" :class="q.active ? '' : 'opacity-50'">
                 <span class="w-6 shrink-0 font-bold tabular-nums">{{ i + 1 }}.</span><span class="min-w-0 flex-1">{{ q.text }}</span>
-                <span v-if="!q.answer_key" class="u-chip u-chip-kuning !py-0 !text-[10px]">tanpa kunci</span>
+                <span v-if="q.answer_type === 'text'" class="u-chip !py-0 !text-[10px]">esai</span>
+                <span v-else-if="!q.answer_key && setAktif !== 'feedback'" class="u-chip u-chip-kuning !py-0 !text-[10px]">tanpa kunci</span>
               </li>
             </ol>
-            <p v-else class="mt-3 rounded-lg border-2 border-dashed border-[color:var(--ink)] px-3 py-4 text-center text-sm">Belum ada soal {{ labelSet }}. Impor dari Excel/CSV, salin dari set lain, atau tambah satu per satu.</p>
+            <p v-else class="mt-3 rounded-lg border-2 border-dashed border-[color:var(--ink)] px-3 py-4 text-center text-sm">{{ setAktif === 'feedback' ? 'Belum ada pertanyaan feedback. Tambah satu per satu atau impor dari Excel/CSV (kolom Jenis = Esai untuk jawaban teks).' : `Belum ada soal ${labelSet}. Impor dari Excel/CSV, salin dari set lain, atau tambah satu per satu.` }}</p>
           </div>
         </li>
       </ul>
@@ -83,7 +89,7 @@
               <td class="whitespace-nowrap px-4 py-2.5 font-bold">{{ s.name }}</td>
               <td v-for="t in nilaiTopik" :key="t.id" class="px-3 py-2.5 align-top">
                 <div class="grid grid-cols-[2.5rem_auto] items-center gap-x-2 gap-y-1 text-xs">
-                  <template v-for="set in SET" :key="set.v">
+                  <template v-for="set in SET_NILAI" :key="set.v">
                     <span class="font-bold text-[color:var(--ink-soft)]">{{ set.short }}</span>
                     <span v-if="sel(s, t, set.v)?.score != null" class="flex items-center gap-1" :title="sel(s, t, set.v).manual ? `Manual: ${sel(s, t, set.v).note}` : ''">
                       <b class="text-base tabular-nums" :class="set.v === 'post' && sel(s, t, set.v).score < t.pass_score ? 'text-[color:var(--merah)]' : ''">{{ angka(sel(s, t, set.v).score) }}</b>
@@ -111,11 +117,11 @@
           <div v-else class="grid h-64 w-64 place-items-center rounded-xl border-2 border-dashed border-[color:var(--ink)] text-sm">Sesi ditutup</div>
         </div>
         <div class="min-w-0">
-          <p v-if="sesi.quiz_set" class="u-chip u-chip-kuning">{{ sesi.set_label }} · {{ sesi.question_count }} soal · {{ sesi.time_limit_minutes }} menit</p>
+          <p v-if="sesi.quiz_set" class="u-chip u-chip-kuning">{{ sesi.set_label }} · {{ sesi.question_count }} {{ sesi.quiz_set === 'feedback' ? 'pertanyaan · tanpa batas waktu' : `soal · ${sesi.time_limit_minutes} menit` }}</p>
           <ol class="mt-3 space-y-2 text-[15px]">
             <li class="flex gap-3"><span class="u-bubble !h-7 !w-7 !text-sm">1</span>Scan QR ini dengan kamera HP</li>
             <li class="flex gap-3"><span class="u-bubble !h-7 !w-7 !text-sm">2</span>Pilih nama, isi 4 angka terakhir No. WA</li>
-            <li class="flex gap-3"><span class="u-bubble !h-7 !w-7 !text-sm">3</span>Kerjakan, lalu kirim</li>
+            <li class="flex gap-3"><span class="u-bubble !h-7 !w-7 !text-sm">3</span>{{ sesi.quiz_set === 'feedback' ? 'Isi, lalu kirim' : 'Kerjakan, lalu kirim' }}</li>
           </ol>
           <div class="mt-4 rounded-xl border-2 border-[color:var(--ink)] p-3">
             <p class="text-sm font-bold tabular-nums">Sudah masuk {{ masuk }}/{{ sesi.students.length }} · selesai {{ selesai }}</p>
@@ -128,6 +134,7 @@
             </ul>
           </div>
           <p class="mt-3 text-xs text-[color:var(--ink-soft)]">Tutup sesi setelah semua selesai supaya QR ini tidak membuat tes baru. Yang sudah mulai tetap bisa menyelesaikan.</p>
+          <button v-if="sesi.quiz_set === 'feedback' && selesai" type="button" class="mt-2 text-sm font-bold underline underline-offset-4" @click="lihatJawaban(sesiTopik, SET[2])">Lihat jawaban yang masuk</button>
         </div>
       </div>
       <template #footer>
@@ -135,6 +142,8 @@
         <button type="button" class="u-btn u-btn-hitam" :disabled="sibuk || !sesi?.quiz_set" @click="tutupSesi">Tutup sesi</button>
       </template>
     </LDialog>
+
+    <AnswersDialog :target="jawaban" @close="jawaban = null" />
 
     <!-- Nilai manual -->
     <LDialog :open="!!manual" title="Isi nilai manual" @close="manual = null">
@@ -154,8 +163,9 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import QRCode from 'qrcode'
-import { ArrowUpTrayIcon, ChevronRightIcon, DocumentDuplicateIcon, PencilSquareIcon, QrCodeIcon } from '@heroicons/vue/24/outline'
+import { ArrowUpTrayIcon, ChevronRightIcon, DocumentDuplicateIcon, EyeIcon, PencilSquareIcon, QrCodeIcon } from '@heroicons/vue/24/outline'
 import WeekNav from './WeekNav.vue'
+import AnswersDialog from './AnswersDialog.vue'
 import LDialog from '../leader/LDialog.vue'
 import { notify } from '../leader/notice'
 import { fileToBase64, leaderApi } from '../../services/leaderApi'
@@ -163,7 +173,8 @@ import { fileToBase64, leaderApi } from '../../services/leaderApi'
 const props = defineProps({ program: Object, focusTopic: Number })
 const emit = defineEmits(['changed'])
 const BAGIAN = [{ v: 'soal', label: 'Soal & QR' }, { v: 'nilai', label: 'Nilai' }]
-const SET = [{ v: 'pre', label: 'Pre-test', short: 'Pre' }, { v: 'post', label: 'Post-test', short: 'Post' }]
+const SET = [{ v: 'pre', label: 'Pre-test', short: 'Pre' }, { v: 'post', label: 'Post-test', short: 'Post' }, { v: 'feedback', label: 'Feedback', short: 'Fb' }]
+const SET_NILAI = SET.slice(0, 2) // feedback tidak dinilai
 const STATUS = { none: 'belum scan', assigned: 'sudah masuk', in_progress: 'mengerjakan', submitted: 'selesai', expired: 'kedaluwarsa' }
 const angka = (n) => (n == null ? '–' : Number(n).toLocaleString('id-ID', { maximumFractionDigits: 1 }))
 
@@ -185,9 +196,10 @@ watch(mingguList, (list) => {
 }, { immediate: true })
 const buka = ref(null)
 const setAktif = ref('pre')
-const setLain = computed(() => (setAktif.value === 'pre' ? 'post' : 'pre'))
-const labelSet = computed(() => (setAktif.value === 'pre' ? 'pre-test' : 'post-test'))
-const jumlah = (t, set) => (set === 'pre' ? t.pre_count : t.post_count) || 0
+const setLain = computed(() => ({ pre: 'post', post: 'pre' })[setAktif.value] || null)
+const labelSet = computed(() => ({ pre: 'pre-test', post: 'post-test', feedback: 'feedback' })[setAktif.value])
+const jumlah = (t, set) => ({ pre: t.pre_count, post: t.post_count, feedback: t.feedback_count })[set] || 0
+const jumlahQuiz = (t) => t.quiz_count ?? t.question_count
 const sibuk = ref(false)
 
 // soal per materi (dimuat saat baris dibuka)
@@ -233,9 +245,13 @@ async function muatNilai() {
   } catch (e) { notify.error(e.message) }
 }
 const sel = (s, t, set) => grid.value?.cells[`${s.id}-${t.id}`]?.[set] || null
-const nilaiTopik = computed(() => mingguAktif.value.topics.filter((t) => t.question_count))
+const nilaiTopik = computed(() => mingguAktif.value.topics.filter((t) => jumlahQuiz(t)))
 function statusSet(t, set) {
-  if (!jumlah(t, set)) return 'Belum ada soal'
+  if (!jumlah(t, set)) return set === 'feedback' ? 'Belum ada pertanyaan' : 'Belum ada soal'
+  if (set === 'feedback') {
+    const total = grid.value?.students.length
+    return `${jumlah(t, set)} pertanyaan · ${t.feedback_done ? `${t.feedback_done}${total ? `/${total}` : ''} mengisi` : 'belum diisi'}`
+  }
   const n = grid.value?.students.filter((s) => sel(s, t, set)?.score != null).length || 0
   return `${jumlah(t, set)} soal · ${n ? `${n}/${grid.value.students.length} selesai` : 'belum dikerjakan'}`
 }
@@ -251,8 +267,13 @@ async function simpanManual() {
   } catch (e) { notify.error(e.message) } finally { sibuk.value = false }
 }
 
+// rekap jawaban per set
+const jawaban = ref(null)
+const lihatJawaban = (t, set) => { jawaban.value = { topic: t, set: set.v, label: set.label } }
+
 // sesi QR
 const sesi = ref(null)
+const sesiTopik = computed(() => props.program.topics.find((t) => t.id === sesi.value?.topic_id) || { id: sesi.value?.topic_id, name: sesi.value?.topic, code: sesi.value?.code })
 const qr = ref('')
 let poll = null
 async function tampilkan(data) {

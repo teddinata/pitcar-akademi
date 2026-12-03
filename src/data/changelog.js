@@ -5,6 +5,17 @@
 // 'perbaikan' (bug fix). Tulis dari sudut pandang pengguna, bukan nama file.
 export const CHANGELOG = [
   {
+    version: '1.30.0',
+    date: '2026-12-03',
+    title: 'Kelas Offline: feedback siswa & soal esai',
+    items: [
+      { type: 'baru', text: 'Tab Quiz punya set ketiga, Feedback, di samping Pre-test dan Post-test. Mentor menampilkan QR Feedback di kelas, siswa memindai, memilih nama, lalu mengisi. Feedback tanpa nilai dan tanpa batas waktu.' },
+      { type: 'baru', text: 'Soal bisa berjenis Esai: siswa mengetik jawabannya sendiri di kertas bergaris, tersimpan otomatis saat mengetik. Esai bisa dipakai di Feedback maupun Pre/Post-test (tidak dinilai otomatis, nilai tetap dari soal pilihan).' },
+      { type: 'baru', text: 'Tombol Lihat jawaban menampilkan sebaran pilihan tiap pertanyaan dan semua jawaban esai beserta nama siswa, plus daftar siswa yang belum mengisi.' },
+      { type: 'baru', text: 'Pertanyaan pilihan bisa diisi skala 1–5 sekali klik. Impor Excel/CSV mengenali kolom Jenis = Esai; baris tanpa opsi juga dibaca sebagai esai.' },
+    ],
+  },
+  {
     version: '1.29.0',
     date: '2026-12-03',
     title: 'Video kursus bisa di-upload langsung',

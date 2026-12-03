@@ -35,8 +35,9 @@
         <span class="u-chip u-chip-kuning">{{ sesi.set_label }}</span>
         <h1 class="u-display mt-2 text-[1.45rem] font-extrabold leading-tight">{{ sesi.topic }}</h1>
         <div class="mt-3 grid grid-cols-2 gap-2">
-          <div class="rounded-xl border-2 border-[color:var(--ink)] bg-[color:var(--stabilo)] p-2.5"><p class="u-display text-2xl font-extrabold tabular-nums">{{ sesi.question_count }}</p><p class="text-xs font-bold">soal pilihan ganda</p></div>
-          <div class="rounded-xl border-2 border-[color:var(--ink)] p-2.5"><p class="u-display text-2xl font-extrabold tabular-nums">{{ sesi.time_limit_minutes }}</p><p class="text-xs font-bold">menit</p></div>
+          <div class="rounded-xl border-2 border-[color:var(--ink)] bg-[color:var(--stabilo)] p-2.5"><p class="u-display text-2xl font-extrabold tabular-nums">{{ sesi.question_count }}</p><p class="text-xs font-bold">{{ sesi.quiz_set === 'feedback' ? 'pertanyaan' : 'soal' }}</p></div>
+          <div v-if="sesi.time_limit_minutes" class="rounded-xl border-2 border-[color:var(--ink)] p-2.5"><p class="u-display text-2xl font-extrabold tabular-nums">{{ sesi.time_limit_minutes }}</p><p class="text-xs font-bold">menit</p></div>
+          <div v-else class="rounded-xl border-2 border-[color:var(--ink)] p-2.5"><p class="u-display text-2xl font-extrabold">Bebas</p><p class="text-xs font-bold">tanpa batas waktu</p></div>
         </div>
       </section>
       <p v-else-if="sesi?.closed && !hasil" class="u-card mb-6 p-4 text-[15px]"><b>Sesi quiz ini sudah ditutup.</b> Minta mentor menampilkan QR yang baru. Kamu tetap bisa melihat progres belajar di bawah.</p>
@@ -48,24 +49,26 @@
         <h1 class="u-display mt-2 text-[1.45rem] font-extrabold leading-tight">{{ siap.topic }}</h1>
         <h2 class="u-display mt-5 text-xl font-extrabold">Siap, {{ hasil.participant.split(' ')[0] }}?</h2>
         <ul class="u-card mt-3 divide-y-2 divide-dashed divide-[color:var(--ink)]/25 text-[15px]">
-          <li class="flex gap-3 px-4 py-3"><span class="u-bubble !h-7 !w-7 !text-sm">1</span><span>{{ siap.question_count }} soal pilihan ganda, waktu {{ siap.time_limit_minutes }} menit sejak menekan Mulai.</span></li>
+          <li class="flex gap-3 px-4 py-3"><span class="u-bubble !h-7 !w-7 !text-sm">1</span><span v-if="siap.quiz_set === 'feedback'">{{ siap.question_count }} pertanyaan, tanpa batas waktu. Tidak ada nilai, jawab sesuai pengalamanmu.</span><span v-else>{{ siap.question_count }} soal, waktu {{ siap.time_limit_minutes }} menit sejak menekan Mulai.</span></li>
           <li class="flex gap-3 px-4 py-3"><span class="u-bubble !h-7 !w-7 !text-sm">2</span><span>Jawaban tersimpan otomatis. Kalau sinyal putus, scan QR lagi dan lanjutkan.</span></li>
           <li class="flex gap-3 px-4 py-3"><span class="u-bubble !h-7 !w-7 !text-sm">3</span><span>Kirim sekali saja; setelah dikirim tidak bisa diulang.</span></li>
         </ul>
         <p class="mt-3 rounded-xl border-2 border-dashed border-[color:var(--ink)] bg-[#fffbe0] p-3 text-sm">{{ siap.quiz_set === 'pre'
           ? 'Pre-test mengukur kemampuan awal sebelum materi diajarkan. Jawab apa adanya, tidak ada lulus atau gagal.'
-          : 'Post-test mengukur pemahaman setelah materi diajarkan.' }}</p>
+          : siap.quiz_set === 'feedback'
+            ? 'Masukanmu dibaca tim Akademi dan mentor untuk memperbaiki kelas berikutnya.'
+            : 'Post-test mengukur pemahaman setelah materi diajarkan.' }}</p>
         <button type="button" class="mt-4 text-sm font-bold underline underline-offset-4" @click="siap = null">Lihat progres belajar saya</button>
         <div class="fixed inset-x-0 bottom-0 z-30 border-t-[2.5px] border-[color:var(--ink)] bg-[color:var(--paper)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           <button type="button" class="u-btn u-btn-merah u-btn-besar mx-auto w-full max-w-md" @click="buka(siap)">
-            <PlayIcon class="h-6 w-6" />{{ siap.state === 'in_progress' ? 'Lanjutkan' : 'Mulai' }} {{ siap.set_label.toLowerCase() }}
+            <PlayIcon class="h-6 w-6" />{{ siap.state === 'in_progress' ? 'Lanjutkan' : siap.quiz_set === 'feedback' ? 'Isi' : 'Mulai' }} {{ siap.set_label.toLowerCase() }}
           </button>
         </div>
       </section>
 
       <!-- Setelah memilih nama -->
       <section v-else-if="hasil">
-        <p v-if="hasil.focus?.done" class="u-card mb-5 border-[color:var(--hijau)] bg-[#dcf3e6] p-4 text-[15px]"><b>{{ hasil.focus.set_label }} {{ hasil.focus.topic }} sudah kamu kerjakan.</b> Terima kasih!</p>
+        <p v-if="hasil.focus?.done" class="u-card mb-5 border-[color:var(--hijau)] bg-[#dcf3e6] p-4 text-[15px]"><b>{{ hasil.focus.set_label }} {{ hasil.focus.topic }} sudah kamu {{ hasil.focus.set_label === 'Feedback' ? 'isi' : 'kerjakan' }}.</b> Terima kasih!</p>
         <p class="text-sm font-bold text-[color:var(--ink-soft)]">Halo,</p>
         <p class="u-display text-2xl font-extrabold sm:text-3xl">{{ hasil.participant }}</p>
 
@@ -76,7 +79,7 @@
             <button v-for="t in hasil.tasks" :key="t.token" type="button" class="u-card flex w-full items-center gap-4 p-4 text-left transition-transform active:translate-x-[2px] active:translate-y-[2px]" @click="buka(t)">
               <span class="min-w-0 flex-1">
                 <span class="u-display block text-lg font-extrabold leading-snug">{{ t.topic }}</span>
-                <span class="mt-1 block text-sm text-[color:var(--ink-soft)]">{{ t.kind === 'remedial' ? 'Quiz susulan' : t.set_label || 'Quiz' }} · {{ t.time_limit_minutes }} menit</span>
+                <span class="mt-1 block text-sm text-[color:var(--ink-soft)]">{{ t.kind === 'remedial' ? 'Quiz susulan' : t.set_label || 'Quiz' }}<template v-if="t.time_limit_minutes"> · {{ t.time_limit_minutes }} menit</template></span>
                 <span v-if="t.state === 'in_progress'" class="u-chip u-chip-kuning mt-2">Sedang dikerjakan · lanjutkan</span>
               </span>
               <span class="u-btn u-btn-merah shrink-0"><PlayIcon class="h-5 w-5" />{{ t.state === 'in_progress' ? 'Lanjut' : 'Mulai' }}</span>

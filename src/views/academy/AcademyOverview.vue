@@ -46,7 +46,7 @@
         </div>
         <div class="mt-4 grid gap-3 sm:grid-cols-3">
           <div class="rounded-xl border-2 border-[color:var(--ink)] bg-[color:var(--stabilo)] p-3"><p class="text-xs font-extrabold uppercase tracking-[.06em]">Siswa</p><p><span class="u-angka !text-[2rem]">{{ program.participant_count }}</span> <span class="text-sm font-bold">orang</span></p></div>
-          <div class="rounded-xl border-2 border-[color:var(--ink)] p-3"><p class="text-xs font-extrabold uppercase tracking-[.06em] text-[color:var(--ink-soft)]">Kurikulum</p><p><span class="u-angka !text-[2rem]">{{ program.topics.length }}</span> <span class="text-sm font-bold">materi · {{ program.topics.filter((t) => t.question_count).length }} ber-quiz</span></p></div>
+          <div class="rounded-xl border-2 border-[color:var(--ink)] p-3"><p class="text-xs font-extrabold uppercase tracking-[.06em] text-[color:var(--ink-soft)]">Kurikulum</p><p><span class="u-angka !text-[2rem]">{{ program.topics.length }}</span> <span class="text-sm font-bold">materi · {{ program.topics.filter((t) => t.quiz_count ?? t.question_count).length }} ber-quiz</span></p></div>
           <div class="rounded-xl border-2 border-[color:var(--ink)] p-3"><p class="text-xs font-extrabold uppercase tracking-[.06em] text-[color:var(--ink-soft)]">Mentor</p><p class="mt-1 text-sm font-bold">{{ program.mentors.map((m) => m.name).join(', ') || 'Belum ada' }}</p></div>
         </div>
       </section>

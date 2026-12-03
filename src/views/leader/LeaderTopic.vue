@@ -12,7 +12,7 @@
         <div class="min-w-0">
           <p class="text-xs text-[color:var(--ink-soft)]">{{ topic.program_name }}<template v-if="topic.schedule_label"> · {{ topic.schedule_label }}</template></p>
           <h1 class="u-display text-[1.6rem] sm:text-[2rem] font-extrabold leading-tight">{{ topic.name }}</h1>
-          <p class="mt-1 text-sm text-[color:var(--ink-soft)]">{{ topic.question_count }} soal · {{ topic.total_points }} poin<template v-if="topic.missing_key"> · <span class="font-bold text-[color:var(--merah-tua)]">ada soal tanpa kunci</span></template></p>
+          <p class="mt-1 text-sm text-[color:var(--ink-soft)]">{{ isAcademy ? topic.quiz_count ?? topic.question_count : topic.question_count }} soal · {{ topic.total_points }} poin<template v-if="isAcademy && topic.feedback_count"> · {{ topic.feedback_count }} pertanyaan feedback</template><template v-if="topic.missing_key"> · <span class="font-bold text-[color:var(--merah-tua)]">ada soal tanpa kunci</span></template></p>
         </div>
         <router-link v-if="isAcademy" :to="`/dashboard/akademi-offline?tab=quiz`" class="u-btn u-btn-merah"><QrCodeIcon class="h-5 w-5" aria-hidden="true" />Buka QR di tab Quiz</router-link>
         <button v-else type="button" class="u-btn u-btn-merah" :disabled="!topic.question_count || !participants.length" @click="assignOpen = true"><PaperAirplaneIcon class="h-5 w-5" aria-hidden="true" />Bagikan ke peserta</button>
@@ -77,13 +77,13 @@
           </template>
         </div>
 
-        <div v-if="editing && !editing.id" class="mt-4"><QuestionForm :model="editing" :categories="categories" :saving="savingQ" @save="saveQuestion" @cancel="editing = null" /></div>
+        <div v-if="editing && !editing.id" class="mt-4"><QuestionForm :model="editing" :categories="categories" :saving="savingQ" :allow-text="isAcademy" :skala="setAktif === 'feedback'" @save="saveQuestion" @cancel="editing = null" /></div>
 
-        <div v-if="!daftar.length && !editing" class="u-card mt-4 p-8 text-center text-sm text-[color:var(--ink-soft)]">{{ isAcademy ? `Belum ada soal ${labelSet}. Tambah satu per satu, impor dari file Excel, atau salin dari set lain di tab Quiz.` : 'Belum ada soal. Tambah satu per satu atau impor dari file Excel.' }}</div>
+        <div v-if="!daftar.length && !editing" class="u-card mt-4 p-8 text-center text-sm text-[color:var(--ink-soft)]">{{ !isAcademy ? 'Belum ada soal. Tambah satu per satu atau impor dari file Excel.' : setAktif === 'feedback' ? 'Belum ada pertanyaan feedback. Tambah pertanyaan pilihan (mis. skala 1–5) atau esai untuk jawaban teks bebas.' : `Belum ada soal ${labelSet}. Tambah satu per satu, impor dari file Excel, atau salin dari set lain di tab Quiz.` }}</div>
         <div v-else-if="!shown.length && daftar.length" class="u-card mt-4 p-6 text-center text-sm text-[color:var(--ink-soft)]">Tidak ada soal yang cocok.</div>
         <ol class="mt-4 space-y-3">
           <li v-for="q in shown" :key="q.id">
-            <QuestionForm v-if="editing?.id === q.id" :model="editing" :categories="categories" :saving="savingQ" @save="saveQuestion" @cancel="editing = null" />
+            <QuestionForm v-if="editing?.id === q.id" :model="editing" :categories="categories" :saving="savingQ" :allow-text="isAcademy" :skala="setAktif === 'feedback'" @save="saveQuestion" @cancel="editing = null" />
             <article v-else class="u-card p-4">
               <div class="flex items-start justify-between gap-2">
                 <label class="-m-2 flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-start justify-center p-2.5">
@@ -91,15 +91,16 @@
                   <span class="sr-only">Pilih soal nomor {{ numberOf(q) }}</span>
                 </label>
                 <div class="min-w-0 flex-1">
-                  <p class="text-xs text-[color:var(--ink-soft)]">No. {{ numberOf(q) }}<template v-if="q.category"> · {{ q.category }}</template> · {{ q.points }} poin</p>
+                  <p class="text-xs text-[color:var(--ink-soft)]">No. {{ numberOf(q) }}<template v-if="q.category"> · {{ q.category }}</template><template v-if="q.answer_type === 'text'"> · esai</template><template v-else-if="setAktif !== 'feedback' || !isAcademy"> · {{ q.points }} poin</template></p>
                   <p class="mt-1 whitespace-pre-line text-sm ">{{ q.text }}</p>
                 </div>
                 <span class="flex shrink-0 flex-wrap justify-end gap-1">
                   <LChip v-if="q.duplicate" tone="amber">Ganda</LChip>
-                  <LChip v-if="!q.answer_key" tone="amber">Tanpa kunci</LChip>
+                  <LChip v-if="!q.answer_key && q.answer_type !== 'text' && !(isAcademy && setAktif === 'feedback')" tone="amber">Tanpa kunci</LChip>
                 </span>
               </div>
-              <ul class="mt-3 space-y-1 text-sm">
+              <p v-if="q.answer_type === 'text'" class="mt-3 rounded-lg border-2 border-dashed border-[color:var(--ink)]/40 px-3 py-2 text-sm text-[color:var(--ink-soft)]">Siswa mengetik jawaban sendiri</p>
+              <ul v-else class="mt-3 space-y-1 text-sm">
                 <li v-for="o in q.options" :key="o.key" class="rounded-lg px-2 py-1" :class="o.key === q.answer_key ? 'bg-[#d9f2e3] font-bold' : 'text-[color:var(--ink-soft)]'"><b>{{ o.key }}.</b> {{ o.text }}</li>
               </ul>
               <p v-if="q.explanation" class="mt-2 text-xs leading-relaxed text-[color:var(--ink-soft)]"><b>Pembahasan:</b> {{ q.explanation }}</p>
@@ -234,10 +235,10 @@ const importLabel = computed(() => (!preview.value?.existing ? 'Simpan soal' : i
 const program = computed(() => config.value?.programs.find((p) => p.id === topic.value?.program_id) || null)
 const categories = computed(() => [...new Set((topic.value?.questions || []).map((q) => q.category).filter(Boolean))])
 // Kelas Offline: soal per set Pre-test / Post-test (?set=pre|post dari tab Quiz)
-const SETS = [{ v: 'pre', label: 'Pre-test' }, { v: 'post', label: 'Post-test' }]
+const SETS = [{ v: 'pre', label: 'Pre-test' }, { v: 'post', label: 'Post-test' }, { v: 'feedback', label: 'Feedback' }]
 const isAcademy = computed(() => !!route.meta.academy)
-const setAktif = ref(route.query.set === 'post' ? 'post' : 'pre')
-const labelSet = computed(() => (setAktif.value === 'pre' ? 'pre-test' : 'post-test'))
+const setAktif = ref(SETS.some((x) => x.v === route.query.set) ? route.query.set : 'pre')
+const labelSet = computed(() => ({ pre: 'pre-test', post: 'post-test', feedback: 'feedback' })[setAktif.value])
 const pilihSet = (v) => { setAktif.value = v; editing.value = null; picked.value = [] }
 const daftar = computed(() => (isAcademy.value ? (topic.value?.questions || []).filter((q) => q.quiz_set === setAktif.value) : topic.value?.questions || []))
 const shown = computed(() => {
@@ -313,17 +314,18 @@ const saveInfo = async () => {
 }
 
 // Soal
-const blankQuestion = () => ({ id: null, category: '', text: '', options: [{ text: '' }, { text: '' }, { text: '' }, { text: '' }], answer_key: '', explanation: '', points: 1, reference: '', active: true,
+const blankQuestion = () => ({ id: null, category: '', text: '', answer_type: 'choice', options: [{ text: '' }, { text: '' }, { text: '' }, { text: '' }], answer_key: '', explanation: '', points: 1, reference: '', active: true,
   ...(isAcademy.value ? { quiz_set: setAktif.value } : {}) })
 const startNew = () => { editing.value = blankQuestion(); search.value = ''; catFilter.value = '' }
-const startEdit = (q) => { editing.value = { ...q, options: q.options.map((o) => ({ text: o.text })), answer_key: q.answer_key || '' } }
+const startEdit = (q) => { editing.value = { ...q, options: q.options.map((o) => ({ text: o.text })), answer_key: q.answer_key || '', answer_type: q.answer_type || 'choice' } }
 
 const saveQuestion = async (model) => {
   savingQ.value = true
   try {
     const { id, ...data } = model
     const L = ['A', 'B', 'C', 'D', 'E', 'F']
-    const keep = data.options.map((o, i) => ({ o, i })).filter((x) => x.o.text.trim())
+    if (!isAcademy.value) delete data.answer_type
+    const keep = data.answer_type === 'text' ? [] : data.options.map((o, i) => ({ o, i })).filter((x) => x.o.text.trim())
     const keyIdx = L.indexOf(data.answer_key)
     data.options = keep.map((x) => ({ text: x.o.text }))
     data.answer_key = keyIdx >= 0 && keep.some((x) => x.i === keyIdx) ? L[keep.findIndex((x) => x.i === keyIdx)] : ''
