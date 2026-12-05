@@ -89,7 +89,8 @@
               <p class="text-[11px] text-gray-400 flex items-center gap-1.5 flex-wrap">
                 <span class="px-1.5 py-0.5 rounded-full font-medium" :class="contentTypeClass(m.content_type)">{{ contentTypeLabel(m.content_type) }}</span>
                 <template v-if="m.content_type === 'assessment'">
-                  <span v-if="m.quiz_bank_name" class="px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-medium">🧩 {{ m.quiz_bank_name }}</span>
+                  <span v-if="m.leader_topic_name" class="px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700 font-medium" :title="`Soal & nilai dari ${m.leader_program_name}`">Calon Kabeng: {{ m.leader_topic_name }}</span>
+                  <span v-else-if="m.quiz_bank_name" class="px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-medium">🧩 {{ m.quiz_bank_name }}</span>
                   <span v-else class="px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-medium">Quiz belum diatur</span>
                   <span v-if="m.quiz_role === 'pre_test'" class="px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700 font-bold">PRE-TEST</span>
                   <span v-else-if="m.quiz_role === 'post_test'" class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">POST-TEST</span>
@@ -101,7 +102,7 @@
               <button @click="moveBuilderModule(sec.modules, mi, -1)" :disabled="mi === 0" class="px-1 text-gray-300 hover:text-gray-600 disabled:opacity-30 leading-none" title="Naik">▲</button>
               <button @click="moveBuilderModule(sec.modules, mi, 1)" :disabled="mi === sec.modules.length - 1" class="px-1 text-gray-300 hover:text-gray-600 disabled:opacity-30 leading-none" title="Turun">▼</button>
               <button
-                v-if="m.content_type === 'assessment' && m.quiz_bank_id"
+                v-if="m.content_type === 'assessment' && m.quiz_bank_id && !m.leader_topic_id"
                 @click="openQuestionManager(m)"
                 class="ml-1 px-2 py-1 text-xs border border-purple-200 text-purple-600 rounded-lg hover:bg-purple-50 transition-colors"
                 title="Kelola Soal"
@@ -146,7 +147,8 @@
               <p class="text-[11px] text-gray-400 flex items-center gap-1.5 flex-wrap">
                 <span class="px-1.5 py-0.5 rounded-full font-medium" :class="contentTypeClass(m.content_type)">{{ contentTypeLabel(m.content_type) }}</span>
                 <template v-if="m.content_type === 'assessment'">
-                  <span v-if="m.quiz_bank_name" class="px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-medium">🧩 {{ m.quiz_bank_name }}</span>
+                  <span v-if="m.leader_topic_name" class="px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700 font-medium" :title="`Soal & nilai dari ${m.leader_program_name}`">Calon Kabeng: {{ m.leader_topic_name }}</span>
+                  <span v-else-if="m.quiz_bank_name" class="px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-medium">🧩 {{ m.quiz_bank_name }}</span>
                   <span v-else class="px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-medium">Quiz belum diatur</span>
                   <span v-if="m.quiz_role === 'pre_test'" class="px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700 font-bold">PRE-TEST</span>
                   <span v-else-if="m.quiz_role === 'post_test'" class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">POST-TEST</span>
@@ -158,7 +160,7 @@
               <button @click="moveBuilderModule(grouped.root, mi, -1)" :disabled="mi === 0" class="px-1 text-gray-300 hover:text-gray-600 disabled:opacity-30 leading-none" title="Naik">▲</button>
               <button @click="moveBuilderModule(grouped.root, mi, 1)" :disabled="mi === grouped.root.length - 1" class="px-1 text-gray-300 hover:text-gray-600 disabled:opacity-30 leading-none" title="Turun">▼</button>
               <button
-                v-if="m.content_type === 'assessment' && m.quiz_bank_id"
+                v-if="m.content_type === 'assessment' && m.quiz_bank_id && !m.leader_topic_id"
                 @click="openQuestionManager(m)"
                 class="ml-1 px-2 py-1 text-xs border border-purple-200 text-purple-600 rounded-lg hover:bg-purple-50 transition-colors"
                 title="Kelola Soal"
@@ -237,7 +239,37 @@
 
             <!-- Assessment: quiz bank picker -->
             <div v-if="form.content_type === 'assessment'" class="space-y-3 bg-purple-50 border border-purple-100 rounded-lg p-3">
-              <div>
+              <fieldset>
+                <legend class="block text-xs font-semibold text-purple-800 mb-1">Soal diambil dari</legend>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="flex items-start gap-2 rounded-lg border bg-white px-3 py-2 text-sm cursor-pointer" :class="quizSource === 'bank' ? 'border-purple-400 ring-1 ring-purple-300' : 'border-purple-200'">
+                    <input v-model="quizSource" type="radio" value="bank" class="mt-0.5 accent-purple-600" />
+                    <span>Bank quiz</span>
+                  </label>
+                  <label class="flex items-start gap-2 rounded-lg border bg-white px-3 py-2 text-sm cursor-pointer" :class="quizSource === 'leader' ? 'border-purple-400 ring-1 ring-purple-300' : 'border-purple-200'">
+                    <input v-model="quizSource" type="radio" value="leader" class="mt-0.5 accent-purple-600" @change="loadLeaderPrograms" />
+                    <span>Materi Calon Kabeng</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div v-if="quizSource === 'leader'">
+                <label for="leader-topic" class="block text-xs font-semibold text-purple-800 mb-1">Materi *</label>
+                <select id="leader-topic" v-model="form.leader_topic_id" class="w-full border border-purple-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-purple-300">
+                  <option :value="null">— Pilih materi —</option>
+                  <optgroup v-for="p in leaderPrograms" :key="p.id" :label="p.name">
+                    <option v-for="t in p.topics" :key="t.id" :value="t.id">{{ t.name }} ({{ t.question_count }} soal · lulus {{ t.pass_score }})</option>
+                  </optgroup>
+                </select>
+                <p v-if="leaderLoading" class="text-xs text-purple-400 mt-1">Memuat materi...</p>
+                <p v-else-if="leaderError" class="text-xs text-red-500 mt-1">{{ leaderError }}</p>
+                <p v-else class="text-xs text-purple-500 mt-1">
+                  Satu soal dan satu nilai: dikerjakan di kursus masuk Rekap Nilai Calon Kabeng, dikerjakan lewat tautan/QR Calon Kabeng menandai modul ini selesai.
+                  Pengerjaan pertama = tes awal, berikutnya = susulan. Nilai lulus dan tampilan hasil ikut pengaturan materi. Saat disimpan, nilai kuis lama modul ini ikut dipindahkan.
+                </p>
+              </div>
+
+              <div v-if="quizSource === 'bank'">
                 <label class="block text-xs font-semibold text-purple-800 mb-1">Sumber Quiz *</label>
                 <select v-model="form.quiz_bank_id" class="w-full border border-purple-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-purple-300">
                   <option :value="null">— Pilih quiz dari bank —</option>
@@ -252,7 +284,7 @@
               </div>
 
               <!-- Create new quiz bank inline -->
-              <div class="border-t border-purple-100 pt-2">
+              <div v-if="quizSource === 'bank'" class="border-t border-purple-100 pt-2">
                 <p class="text-xs font-semibold text-purple-800 mb-1">Atau buat quiz baru</p>
                 <div class="flex gap-2">
                   <input v-model="newQuizName" placeholder="Nama quiz baru..." class="flex-1 border border-purple-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300" />
@@ -276,8 +308,8 @@
                 </p>
               </div>
 
-              <div class="grid grid-cols-3 gap-2 border-t border-purple-100 pt-2">
-                <div>
+              <div class="grid gap-2 border-t border-purple-100 pt-2" :class="quizSource === 'bank' ? 'grid-cols-3' : 'grid-cols-2'">
+                <div v-if="quizSource === 'bank'">
                   <label class="block text-xs font-semibold text-purple-800 mb-1">Nilai Lulus %</label>
                   <input v-model.number="form.passing_score" type="number" min="0" max="100" class="w-full border border-purple-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300" />
                 </div>
@@ -576,6 +608,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { lmsApi } from '../../services/lmsApi'
 import { quizApi } from '../../services/quizApi'
+import { leaderApi } from '../../services/leaderApi'
 import { PuzzlePieceIcon, PlusIcon, PencilIcon, TrashIcon, ArrowUpTrayIcon, XMarkIcon, ListBulletIcon, RectangleStackIcon } from '@heroicons/vue/24/outline'
 
 const loading = ref(false)
@@ -603,6 +636,24 @@ const quizBanksLoading = ref(false)
 const quizBanksError = ref('')
 const newQuizName = ref('')
 const creatingQuiz = ref(false)
+// Modul kuis yang memakai soal & nilai materi Assessment Calon Kabeng
+const quizSource = ref('bank')
+const leaderPrograms = ref([])
+const leaderLoading = ref(false)
+const leaderError = ref('')
+
+async function loadLeaderPrograms() {
+  if (leaderPrograms.value.length || leaderLoading.value) return
+  leaderLoading.value = true
+  leaderError.value = ''
+  try {
+    const res = await leaderApi.config()
+    leaderPrograms.value = (res?.programs ?? []).filter((p) => p.active !== false)
+      .map((p) => ({ ...p, topics: (p.topics ?? []).filter((t) => t.active !== false) }))
+  } catch (e) {
+    leaderError.value = e.message || 'Materi Calon Kabeng belum bisa dimuat'
+  } finally { leaderLoading.value = false }
+}
 
 const uploadTarget = ref(null)
 const uploadFile = ref(null)
@@ -615,7 +666,7 @@ const filters = reactive({ search: '', course_id: null, content_type: '' })
 const emptyForm = () => ({
   name: '', course_id: null, section_id: null, content_type: 'video',
   duration_minutes: 0, sequence: 1,
-  quiz_bank_id: null, quiz_role: 'quiz', passing_score: 70, max_attempts: 1, time_limit_minutes: 0,
+  quiz_bank_id: null, leader_topic_id: null, quiz_role: 'quiz', passing_score: 70, max_attempts: 1, time_limit_minutes: 0,
 })
 const form = reactive(emptyForm())
 
@@ -709,6 +760,7 @@ async function load() {
 function openCreateForSection(courseId, sectionId) {
   editTarget.value = null
   Object.assign(form, emptyForm())
+  quizSource.value = 'bank'
   form.course_id = courseId
   form.section_id = sectionId || null
   // urutan default = setelah modul terakhir di section tsb
@@ -781,6 +833,7 @@ async function deleteModule(m) {
 function openCreateModal() {
   editTarget.value = null
   Object.assign(form, emptyForm())
+  quizSource.value = 'bank'
   modalError.value = ''
   showModal.value = true
   loadCourses()
@@ -797,6 +850,7 @@ function openEditModal(m) {
     duration_minutes: m.duration_minutes,
     sequence: m.sequence || 1,
     quiz_bank_id: m.quiz_bank_id || null,
+    leader_topic_id: m.leader_topic_id || null,
     quiz_role: m.quiz_role || 'quiz',
     passing_score: m.passing_score ?? 70,
     max_attempts: m.max_attempts ?? 1,
@@ -807,6 +861,8 @@ function openEditModal(m) {
   loadCourses()
   loadFormSections(m.course_id)
   loadCourseQuizBanks()
+  quizSource.value = m.leader_topic_id ? 'leader' : 'bank'
+  if (m.leader_topic_id) loadLeaderPrograms()
 }
 
 async function createQuizBank() {
@@ -849,19 +905,25 @@ async function saveModal() {
       sequence: form.sequence,
     }
     if (form.content_type === 'assessment') {
-      payload.quiz_bank_id = form.quiz_bank_id || false
+      if (quizSource.value === 'leader') {
+        if (!form.leader_topic_id) { modalError.value = 'Pilih materi Calon Kabeng'; saving.value = false; return }
+        payload.leader_topic_id = form.leader_topic_id
+      } else {
+        payload.quiz_bank_id = form.quiz_bank_id || false
+        payload.leader_topic_id = false
+      }
       payload.quiz_role = form.quiz_role || 'quiz'
       payload.passing_score = form.passing_score
       payload.max_attempts = form.max_attempts
       payload.time_limit_minutes = form.time_limit_minutes
     }
-    if (editTarget.value) {
-      await lmsApi.moduleUpdate({ module_id: editTarget.value.id, ...payload })
-      showToast('Modul berhasil diperbarui')
-    } else {
-      await lmsApi.moduleCreate(payload)
-      showToast('Modul berhasil dibuat')
-    }
+    const res = editTarget.value
+      ? await lmsApi.moduleUpdate({ module_id: editTarget.value.id, ...payload })
+      : await lmsApi.moduleCreate(payload)
+    const moved = res?.leader_link?.moved || 0
+    showToast(moved
+      ? `Modul disimpan. ${moved} pengerjaan kuis lama dipindahkan ke Rekap Nilai Calon Kabeng.`
+      : (editTarget.value ? 'Modul berhasil diperbarui' : 'Modul berhasil dibuat'))
     showModal.value = false
     editTarget.value = null
     load()

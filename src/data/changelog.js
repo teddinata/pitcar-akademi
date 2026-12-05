@@ -5,6 +5,16 @@
 // 'perbaikan' (bug fix). Tulis dari sudut pandang pengguna, bukan nama file.
 export const CHANGELOG = [
   {
+    version: '1.31.0',
+    date: '2026-12-05',
+    title: 'Kuis kursus tersambung ke Assessment Calon Kabeng',
+    items: [
+      { type: 'baru', text: 'Modul kuis di kursus bisa mengambil soal dari materi Assessment Calon Kabeng (form modul: Soal diambil dari → Materi Calon Kabeng). Dikerjakan di kursus, nilainya masuk Rekap Nilai Calon Kabeng. Dikerjakan lewat tautan atau QR Calon Kabeng, modulnya di kursus ikut tercentang selesai.' },
+      { type: 'ubah', text: 'Pengerjaan pertama dihitung tes awal dan berikutnya tes susulan, sampai batas percobaan modul. Tes yang ditugaskan HR tetap bisa dikerjakan. Karyawan yang belum terdaftar otomatis ditambahkan sebagai peserta program.' },
+      { type: 'ubah', text: 'Bila HR menyembunyikan hasil materi, peserta kursus melihat "Jawaban terkirim, nilai diumumkan HR", bukan 0%.' },
+    ],
+  },
+  {
     version: '1.30.1',
     date: '2026-12-03',
     title: 'Contoh file impor berisi soal esai',

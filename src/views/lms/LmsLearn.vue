@@ -82,8 +82,15 @@
                 </div>
                 <div class="p-6">
                   <!-- Hasil percobaan sebelumnya (kalau sudah pernah dikerjakan) -->
+                  <div v-if="quizData.last_result?.result_hidden" class="mb-5 rounded-xl border border-gray-200 bg-gray-50 p-4">
+                    <p class="text-xs text-gray-500">Hasil terakhir kamu</p>
+                    <p class="text-base font-bold text-gray-800 mt-0.5">Sudah dikerjakan · nilai diumumkan HR</p>
+                    <p v-if="quizData.attempts_remaining !== null" class="text-xs text-gray-500 mt-1">
+                      Sisa percobaan: {{ quizData.attempts_remaining }}
+                    </p>
+                  </div>
                   <div
-                    v-if="quizData.last_result"
+                    v-else-if="quizData.last_result"
                     class="mb-5 rounded-xl border p-4"
                     :class="quizData.last_result.essay_pending ? 'bg-amber-50 border-amber-200' : (quizData.last_result.is_passed ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200')"
                   >
@@ -167,7 +174,11 @@
             <!-- Result screen -->
             <div v-else-if="quizState === 'result'" class="max-w-lg mx-auto py-8 px-4">
               <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden text-center">
-                <div :class="quizResult?.essay_pending ? 'bg-amber-500' : (quizResult?.passed ? 'bg-green-500' : 'bg-red-500')" class="px-6 py-8">
+                <div v-if="quizResult?.result_hidden" class="bg-gray-800 px-6 py-8">
+                  <p class="text-3xl font-bold text-white">Jawaban terkirim</p>
+                  <p class="text-white/80 mt-2 font-medium">Nilai diumumkan HR</p>
+                </div>
+                <div v-else :class="quizResult?.essay_pending ? 'bg-amber-500' : (quizResult?.passed ? 'bg-green-500' : 'bg-red-500')" class="px-6 py-8">
                   <p class="text-5xl font-bold text-white">{{ Math.round(quizResult?.score_percentage ?? 0) }}%</p>
                   <p class="text-white/80 mt-2 font-medium">
                     <template v-if="quizResult?.essay_pending">Menunggu Penilaian Esai</template>
@@ -176,12 +187,13 @@
                 </div>
                 <div class="p-6">
                   <p class="text-sm text-gray-500 mb-6">
-                    <template v-if="quizResult?.essay_pending">Jawaban esaimu akan dinilai supervisor. Nilai akhir & status kelulusan muncul setelah penilaian selesai.</template>
+                    <template v-if="quizResult?.result_hidden">Modul ini telah ditandai selesai. Nilainya tercatat di Rekap Nilai dan diumumkan HR.</template>
+                    <template v-else-if="quizResult?.essay_pending">Jawaban esaimu akan dinilai supervisor. Nilai akhir & status kelulusan muncul setelah penilaian selesai.</template>
                     <template v-else-if="quizResult?.passed">Modul ini telah ditandai selesai. Lanjutkan ke modul berikutnya.</template>
                     <template v-else>Nilai minimum lulus: {{ quizData?.passing_score }}%. Coba lagi untuk meningkatkan nilaimu.</template>
                   </p>
                   <div class="flex gap-3">
-                    <button v-if="!quizResult?.passed && !quizResult?.essay_pending" @click="retryQuiz" class="flex-1 py-2.5 border border-orange-500 text-orange-500 font-semibold rounded-xl hover:bg-orange-50 transition-colors">
+                    <button v-if="!quizResult?.passed && !quizResult?.essay_pending && !quizResult?.result_hidden" @click="retryQuiz" class="flex-1 py-2.5 border border-orange-500 text-orange-500 font-semibold rounded-xl hover:bg-orange-50 transition-colors">
                       Coba Lagi
                     </button>
                     <button
@@ -190,7 +202,7 @@
                       class="flex-1 py-2.5 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-colors"
                     >Modul Berikutnya →</button>
                     <button
-                      v-else-if="quizResult?.passed && allDone && enrollment?.status !== 'completed'"
+                      v-else-if="(quizResult?.passed || quizResult?.result_hidden) && allDone && enrollment?.status !== 'completed'"
                       @click="finishCourse"
                       :disabled="completing"
                       class="flex-1 py-2.5 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 disabled:opacity-50 transition-colors"
@@ -835,6 +847,7 @@ async function loadQuiz(mod) {
     if (!quiz) { quizLoading.value = false; return }
     quizData.value = {
       name: quiz.name,
+      instructions: quiz.instructions || '',
       question_count: quiz.question_count,
       passing_score: res?.module?.passing_score ?? 70,
       time_limit_minutes: res?.module?.time_limit_minutes ?? 0,
@@ -866,7 +879,7 @@ async function startQuiz() {
       optionList: Object.entries(q.options || {}).map(([key, text]) => ({ key, text })),
     }))
     quizData.value = { ...quizData.value, questions }
-    answers.value = {}
+    answers.value = { ...(res?.saved_answers || {}) }
     quizState.value = 'taking'
     startQuizTimer(res?.duration_seconds || 0)
   } catch (e) {
@@ -895,6 +908,7 @@ async function submitQuiz() {
       score_percentage: res?.score ?? 0,
       passed: res?.is_passed ?? false,
       essay_pending: res?.essay_pending ?? false,
+      result_hidden: !!res?.result_hidden,
     }
     quizState.value = 'result'
     if ((res?.score ?? 0) > bestQuizScore.value) bestQuizScore.value = res.score
