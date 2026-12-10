@@ -3,6 +3,62 @@ import vue from '@vitejs/plugin-vue'
 import pkg from './package.json'
 import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'node:url'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+// Halaman publik yang dibagikan lewat tautan. Perayap WhatsApp dan media sosial tidak menjalankan
+// JavaScript, jadi tiap rute di sini mendapat salinan index.html sendiri dengan judul, deskripsi,
+// dan gambar pratinjau yang sesuai. Aplikasinya tetap sama.
+const SITUS = 'https://akademi.pitcar.co.id'
+const HALAMAN_BAGI = [
+  {
+    path: '/simulasi-kabeng',
+    title: 'Simulasi Kepala Bengkel | Akademi Pitcar',
+    description: 'Coba jadi Kepala Bengkel selama sepekan: bagi pekerjaan ke enam mekanik, tepati janji ke pelanggan, dan putuskan kasus yang muncul di lantai bengkel. Gratis, langsung main di peramban.',
+    image: '/og/simulasi-kabeng.jpg',
+    imageAlt: 'Diorama bengkel Pitcar dengan enam lift, mekanik, dan ruang tunggu pelanggan',
+  },
+]
+const aman = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+function halamanBagi() {
+  let outDir = 'dist'
+  return {
+    name: 'halaman-bagi',
+    apply: 'build',
+    configResolved(c) { outDir = c.build.outDir },
+    writeBundle() {
+      const asal = readFileSync(join(outDir, 'index.html'), 'utf8')
+      for (const h of HALAMAN_BAGI) {
+        const url = SITUS + h.path
+        const meta = [
+          `<meta name="description" content="${aman(h.description)}">`,
+          `<link rel="canonical" href="${url}">`,
+          '<meta property="og:type" content="website">',
+          '<meta property="og:site_name" content="Akademi Pitcar">',
+          '<meta property="og:locale" content="id_ID">',
+          `<meta property="og:url" content="${url}">`,
+          `<meta property="og:title" content="${aman(h.title)}">`,
+          `<meta property="og:description" content="${aman(h.description)}">`,
+          `<meta property="og:image" content="${SITUS + h.image}">`,
+          '<meta property="og:image:type" content="image/jpeg">',
+          '<meta property="og:image:width" content="1200">',
+          '<meta property="og:image:height" content="630">',
+          `<meta property="og:image:alt" content="${aman(h.imageAlt)}">`,
+          '<meta name="twitter:card" content="summary_large_image">',
+          `<meta name="twitter:title" content="${aman(h.title)}">`,
+          `<meta name="twitter:description" content="${aman(h.description)}">`,
+          `<meta name="twitter:image" content="${SITUS + h.image}">`,
+        ].join('\n    ')
+        const html = asal
+          .replace(/\s*<meta name="description"[^>]*>/, '')
+          .replace(/<title>[^<]*<\/title>/, `<title>${aman(h.title)}</title>\n    ${meta}`)
+        if (html === asal) throw new Error('halaman-bagi: <title> tidak ditemukan di index.html')
+        mkdirSync(join(outDir, h.path), { recursive: true })
+        writeFileSync(join(outDir, h.path, 'index.html'), html)
+      }
+    },
+  }
+}
 
 const timestamp = new Date().getTime()
 const safeVersion = pkg.version.replace(/\./g, '-')
@@ -10,6 +66,7 @@ const safeVersion = pkg.version.replace(/\./g, '-')
 export default defineConfig({
   plugins: [
     vue(),
+    halamanBagi(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['pitcar.ico', 'apple-touch-icon.png', 'mask-icon.svg'],

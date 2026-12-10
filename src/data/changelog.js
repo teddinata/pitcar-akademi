@@ -5,6 +5,14 @@
 // 'perbaikan' (bug fix). Tulis dari sudut pandang pengguna, bukan nama file.
 export const CHANGELOG = [
   {
+    version: '1.32.2',
+    date: '2026-12-10',
+    title: 'Pratinjau tautan Simulasi Kepala Bengkel',
+    items: [
+      { type: 'baru', text: 'Tautan /simulasi-kabeng yang dibagikan lewat WhatsApp atau media sosial sekarang menampilkan judul, penjelasan singkat, dan gambar bengkel, bukan lagi judul umum Akademi.' },
+    ],
+  },
+  {
     version: '1.32.1',
     date: '2026-12-10',
     title: 'Rekap Nilai Calon Kabeng bisa diklik',
