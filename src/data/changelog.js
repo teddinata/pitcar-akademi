@@ -5,6 +5,14 @@
 // 'perbaikan' (bug fix). Tulis dari sudut pandang pengguna, bukan nama file.
 export const CHANGELOG = [
   {
+    version: '1.32.1',
+    date: '2026-12-10',
+    title: 'Rekap Nilai Calon Kabeng bisa diklik',
+    items: [
+      { type: 'baru', text: 'Di tab Rekap Nilai Calon Kabeng, klik nilai di tiap materi untuk melihat jawaban per soal dan rincian per kategori. Bila ada tes awal dan tes susulan, pilih dulu pengerjaan yang mau dilihat.' },
+    ],
+  },
+  {
     version: '1.32.0',
     date: '2026-12-10',
     title: 'Simulasi Kepala Bengkel dengan bengkel 3D',
