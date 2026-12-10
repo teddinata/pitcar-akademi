@@ -592,6 +592,7 @@ import {
   UserGroupIcon,
   CheckBadgeIcon,
   BuildingLibraryIcon,
+  PlayCircleIcon,
 } from '@heroicons/vue/24/outline'
 import NavItem from './NavItem.vue'
 import ChangelogModal from './ChangelogModal.vue'
@@ -698,10 +699,12 @@ const belajarItems = [
 ]
 // Grup Asesmen: satu baris per program; bagian tiap program (Periode/Paket/Rekap, Materi/Peserta/Rekap) jadi tab di halamannya.
 const KABENG = '/dashboard/asesmen/calon-kabeng'
+const SIMULASI = '/dashboard/asesmen/simulasi'
 const asesmenItems = [
   { name: 'Asesmen Saya', icon: ClipboardDocumentCheckIcon, path: '/dashboard/lms/my-competency', adminOnly: false, match: (p) => p.startsWith('/dashboard/lms/my-competency') },
-  { name: 'Asesmen Mekanik', icon: CheckBadgeIcon, path: '/dashboard/asesmen/rekap', adminOnly: true, match: (p) => p.startsWith('/dashboard/asesmen') && !p.startsWith(KABENG) },
+  { name: 'Asesmen Mekanik', icon: CheckBadgeIcon, path: '/dashboard/asesmen/rekap', adminOnly: true, match: (p) => p.startsWith('/dashboard/asesmen') && !p.startsWith(KABENG) && !p.startsWith(SIMULASI) },
   { name: 'Calon Kabeng', icon: UserGroupIcon, path: KABENG, adminOnly: true, match: (p) => p.startsWith(KABENG) },
+  { name: 'Pemain Simulasi', icon: PlayCircleIcon, path: SIMULASI, adminOnly: true, match: (p) => p.startsWith(SIMULASI) },
   { name: 'Peta Kompetensi 360°', icon: Squares2X2Icon, path: '/dashboard/lms/competency-map', adminOnly: true, match: (p) => p.startsWith('/dashboard/lms/competency-map') },
 ]
 const filteredAsesmenItems = computed(() => asesmenItems.filter((i) => !i.adminOnly || _isAdmin()))

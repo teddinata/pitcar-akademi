@@ -39,6 +39,13 @@ const routes = [
     meta: { bare: true }
   },
   {
+    // Simulasi Kepala Bengkel: game publik satu shift, tanpa login, progres di perangkat
+    path: '/simulasi-kabeng',
+    name: 'SimKabeng',
+    component: () => import('../views/sim/SimKabeng.vue'),
+    meta: { bare: true }
+  },
+  {
     // Quiz Kelas Offline: tautan bertoken (halaman sama dengan ujian Calon Kabeng)
     path: '/quiz/:token',
     name: 'AcademyQuiz',
@@ -232,6 +239,8 @@ const routes = [
   { path: '/dashboard/asesmen/rekap/:id', name: 'AsesmenParticipant', component: () => import('../views/asesmen/AsesmenParticipant.vue'), meta: { requiresAuth: true } },
   { path: '/dashboard/asesmen/calon-kabeng', name: 'LeaderOverview', component: () => import('../views/leader/LeaderOverview.vue'), meta: { requiresAuth: true } },
   { path: '/dashboard/asesmen/calon-kabeng/materi/:id', name: 'LeaderTopic', component: () => import('../views/leader/LeaderTopic.vue'), meta: { requiresAuth: true } },
+  { path: '/dashboard/asesmen/simulasi', name: 'SimPlayers', component: () => import('../views/sim/SimPemain.vue'), meta: { requiresAuth: true } },
+  { path: '/dashboard/asesmen/simulasi/:playerId', name: 'SimPlayer', component: () => import('../views/sim/SimPemain.vue'), meta: { requiresAuth: true } },
   { path: '/dashboard/akademi-offline', name: 'AcademyOverview', component: () => import('../views/academy/AcademyOverview.vue'), meta: { requiresAuth: true } },
   { path: '/dashboard/akademi-offline/materi/:id', name: 'AcademyTopic', component: () => import('../views/leader/LeaderTopic.vue'), meta: { requiresAuth: true, academy: true } },
   { path: '/dashboard/asesmen/paket', name: 'AsesmenPackage', component: () => import('../views/asesmen/AsesmenPackage.vue'), meta: { requiresAuth: true } },

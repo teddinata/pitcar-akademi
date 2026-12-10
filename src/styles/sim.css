@@ -1,0 +1,474 @@
+/* Simulasi Kepala Bengkel: diorama 3D mengisi seluruh layar, dan kendali permainan menumpang di atasnya
+   dengan dialek lembar ujian (exam.css). Tidak ada kolom terpisah; daftar lengkap dibuka lewat Papan. */
+.sim { position: fixed; inset: 0; overflow: hidden; min-height: 0; }
+.sim button, .sim summary, .sim label { cursor: pointer; }
+.sim button:disabled { cursor: not-allowed; }
+.sim-layar { position: absolute; inset: 0; }
+
+/* Lapisan kendali tembus sentuhan, supaya mobil dan titik di sela-selanya tetap bisa diketuk. */
+.sim-hud { position: absolute; inset: 0; z-index: 10; pointer-events: none; display: flex; flex-direction: column; }
+.sim-hud > * { pointer-events: auto; }
+.sim-hari { height: 5px; background: rgba(255, 255, 255, .7); pointer-events: none; }
+.sim-hari > i { display: block; height: 100%; background: var(--ink); transform-origin: left; transition: transform .3s linear; }
+.sim-atas, .sim-baris { display: flex; align-items: center; gap: .5rem; padding: .5rem .5rem 0; pointer-events: none; }
+.sim-atas > *, .sim-baris > * { pointer-events: auto; }
+.sim-atas > span, .sim-baris > span { pointer-events: none; }
+.sim-baris { padding-top: .4rem; }
+.sim-skor { font-variant-numeric: tabular-nums; box-shadow: var(--shadow-sm); white-space: nowrap; }
+
+.sim-jam {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: .25rem .6rem;
+  border: var(--line) solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow-sm);
+  font-family: var(--display); font-weight: 800; font-size: 1.3rem; line-height: 1.1; font-variant-numeric: tabular-nums;
+}
+.sim-jam.is-henti { background: var(--stabilo); }
+/* Tenaga Kepala Bengkel menempel di kotak jam: keduanya habis seiring hari berjalan. */
+.sim-jam { position: relative; overflow: hidden; padding-bottom: .55rem; }
+.sim-tenaga { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; border-top: 2px solid var(--ink); background: var(--paper); }
+.sim-tenaga > i { display: block; height: 100%; background: var(--ink); transform-origin: left; transition: transform .3s linear; }
+.sim-tenaga.is-lelah > i { background: var(--merah); }
+
+.sim-tempo { display: inline-flex; border: var(--line) solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--paper); box-shadow: var(--shadow-sm); }
+.sim-tempo button {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 .55rem;
+  font-weight: 800; font-size: .9rem; font-variant-numeric: tabular-nums;
+  border-left: 2px solid var(--ink); transition: background-color .12s;
+}
+.sim-tempo button:first-child { border-left: 0; }
+.sim-tempo button:hover:not(:disabled) { background: #fffbe0; }
+.sim-tempo button:active:not(:disabled) { background: var(--stabilo); }
+.sim-tempo button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.sim-tempo button:disabled { color: #767676; }
+.sim-tempo button:focus-visible { outline-offset: -4px; }
+
+/* Keputusan yang menahan bengkel: berjajar ke samping di HP, menurun di layar lebar. */
+.sim-perlu { display: flex; gap: .4rem; padding: .4rem .5rem; overflow-x: auto; scrollbar-width: none; pointer-events: none; }
+.sim-perlu::-webkit-scrollbar { display: none; }
+.sim-perlu li { flex: none; pointer-events: auto; }
+.sim-perlu button, .sim-kamera, .sim-target {
+  min-height: 44px; padding: 0 .8rem; white-space: nowrap;
+  border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); box-shadow: var(--shadow-sm);
+  font-size: .8rem; font-weight: 800; transition: background-color .12s;
+}
+.sim-perlu button.is-kuning { background: var(--stabilo); }
+.sim-perlu button:hover, .sim-kamera:hover, .sim-target:hover { background: #fffbe0; }
+.sim-perlu button:active, .sim-kamera:active, .sim-target:active { transform: translate(2px, 2px); box-shadow: none; }
+/* Papan skor sekaligus tombol target. Latar stabilo menandai target tepat janji sudah tercapai. */
+.sim-target { display: inline-flex; align-items: center; gap: .5rem; font-variant-numeric: tabular-nums; }
+.sim-target.is-capai { background: var(--stabilo); }
+.sim-target-bagian { display: inline-flex; align-items: center; gap: .2rem; padding-left: .5rem; border-left: 2px solid var(--ink); }
+@media (max-width: 429.98px) { .sim-target-omzet { display: none; } }
+@media (max-width: 379.98px) {
+  .sim-target, .sim-kamera { padding: 0 .55rem; }
+  .sim-jam { padding: .25rem .45rem; font-size: 1.15rem; }
+  .sim-jam svg { display: none; }
+}
+@media (min-width: 700px) {
+  .sim-atas, .sim-baris { padding: .75rem .75rem 0; }
+  .sim-baris { padding-top: .5rem; }
+  .sim-perlu { flex-direction: column; align-items: flex-start; padding: .5rem .75rem; overflow: visible; }
+}
+
+.sim-bawah {
+  margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .4rem; pointer-events: none;
+  padding: .5rem .5rem max(.5rem, env(safe-area-inset-bottom));
+}
+.sim-bawah > * { pointer-events: auto; }
+.sim-konteks {
+  width: 100%; max-width: 30rem; max-height: 46dvh; overflow-y: auto; padding: .7rem .8rem;
+  border: var(--line) solid var(--ink); border-radius: 14px; background: var(--paper); box-shadow: var(--shadow-sm);
+}
+.sim-arahan { margin: -.7rem -.8rem .6rem; padding: .45rem .8rem; border-bottom: 2px solid var(--ink); background: var(--stabilo); font-size: .82rem; line-height: 1.35; }
+.sim-tutup { display: grid; place-items: center; width: 44px; height: 44px; flex: none; margin: -.3rem -.4rem 0 0; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); }
+.sim-tutup:hover { background: #fffbe0; }
+.sim-tutup:active { background: var(--stabilo); }
+
+/* Dok: lima titik keliling dan Papan. Titik yang ditempati berlatar tinta, tujuan berlatar stabilo. */
+.sim-dok {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; max-width: 46rem; overflow: hidden;
+  border: var(--line) solid var(--ink); border-radius: 14px; background: var(--paper); box-shadow: var(--shadow-sm);
+}
+.sim-dok button {
+  display: grid; align-content: center; justify-items: center; gap: .05rem; min-width: 0; min-height: 52px; padding: .3rem .15rem;
+  border-left: 2px solid var(--ink); font-size: .74rem; line-height: 1.15; text-align: center; transition: background-color .12s;
+}
+.sim-dok button:first-child { border-left: 0; }
+.sim-dok button b { font-weight: 800; }
+.sim-dok button span { font-size: .68rem; font-weight: 600; }
+.sim-dok button:hover:not(:disabled) { background: #fffbe0; }
+.sim-dok button:active:not(:disabled) { background: var(--stabilo); }
+.sim-dok button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.sim-dok button.is-tuju { background: var(--stabilo); }
+.sim-dok button:disabled { color: #767676; }
+.sim-dok button:focus-visible { outline-offset: -4px; }
+@media (min-width: 700px) {
+  .sim-bawah { padding: .75rem; gap: .5rem; }
+  .sim-dok button { min-height: 56px; font-size: .88rem; }
+  .sim-dok button span { font-size: .74rem; }
+}
+
+.sim-kabar { width: fit-content; max-width: 100%; box-shadow: var(--shadow-sm); }
+.sim .sim-kabar { font-size: .78rem; line-height: 1.3; padding: .4rem .65rem; }
+.sim-kabar-masuk-enter-active, .sim-kabar-masuk-leave-active { transition: opacity .2s, transform .25s cubic-bezier(.16, 1, .3, 1); }
+.sim-kabar-masuk-enter-from, .sim-kabar-masuk-leave-to { opacity: 0; transform: translateY(8px); }
+
+/* Popup di atas diorama: sampul, kejadian, dan hasil. Bengkel tetap terlihat di belakangnya. */
+.sim-tirai { position: absolute; inset: 0; z-index: 40; display: grid; overflow-y: auto; padding: .75rem; background: rgba(20, 20, 20, .42); }
+.sim-pop {
+  justify-self: center; margin-block: auto; width: 100%; max-width: 31rem; padding: 1.15rem 1.1rem 1.25rem;
+  border: var(--line) solid var(--ink); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow);
+}
+.sim-pop.is-lebar { max-width: 40rem; }
+.sim-pop:focus { outline: none; }
+/* Kejadian menempel di bawah pada HP, supaya tamu dan tempat kejadiannya masih terlihat di atasnya. */
+.sim-tirai.is-bawah { background: rgba(20, 20, 20, .25); }
+/* Rumah, pagi dan malam: bengkel digelapkan karena Anda tidak sedang di sana. */
+.sim-tirai.is-gelap { background: rgba(14, 14, 16, .9); }
+.sim-jam-besar { margin-top: .35rem; font-weight: 800; font-size: clamp(4.2rem, 24vw, 6.5rem); line-height: .95; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sim-jam-besar.is-dering { animation: sim-dering .45s ease-in-out 2; transform-origin: 50% 80%; }
+@keyframes sim-dering { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-2.2deg); } 75% { transform: rotate(2.2deg); } }
+.sim-meter { height: .75rem; border: 2px solid var(--ink); border-radius: 99px; overflow: hidden; background: #fff; }
+.sim-meter > i { display: block; height: 100%; background: var(--stabilo); border-right: 2px solid var(--ink); transition: width .25s ease-out; }
+@media (prefers-reduced-motion: reduce) { .sim-jam-besar.is-dering { animation: none; } .sim-meter > i, .sim-tenaga > i { transition: none; } }
+@media (max-width: 699.98px) { .sim-tirai.is-bawah .sim-pop { margin-block: auto 0; } }
+@media (min-width: 700px) { .sim-tirai { padding: 1.5rem; } .sim-pop { padding: 1.6rem 1.75rem 1.75rem; } }
+
+.sim-papan { display: grid; gap: 1.5rem; }
+@media (min-width: 700px) { .sim-papan { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+
+.sim-panggung { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.sim-kanvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; touch-action: none; cursor: grab; }
+.sim-kanvas.is-siap { opacity: 1; }
+.sim-kanvas.is-bisa { cursor: pointer; }
+.sim-lapis { position: absolute; inset: 0; pointer-events: none; }
+.sim-panggung-pesan {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 1.5rem; text-align: center;
+  font-weight: 700; font-size: .9rem; color: var(--ink-soft);
+}
+
+.sim-tanda, .sim-orang { position: absolute; left: 0; top: 0; visibility: hidden; white-space: nowrap; will-change: transform; }
+.sim-tanda {
+  display: grid; justify-items: center; gap: 1px; padding: 2px 6px 3px;
+  border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); box-shadow: var(--shadow-sm);
+  font-size: 11px; line-height: 1.15; color: var(--ink);
+}
+.sim-tanda b { font-weight: 800; }
+.sim-tanda span { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sim-tanda.is-antre b { display: none; }
+.sim-tanda.is-antre { padding: 1px 4px; font-size: 10.5px; }
+.sim-tanda.is-antre.is-selang { margin-top: -19px; }
+.sim-tanda.is-telat { border-color: var(--merah); }
+.sim-tanda.is-telat span { color: var(--merah-tua); }
+.sim-tanda.is-perlu { background: var(--stabilo); }
+.sim-tanda.is-cek { background: #dcf3e6; }
+.sim-tanda.is-pilih { box-shadow: 0 0 0 3px var(--stabilo), var(--shadow-sm); }
+.sim-tanda-bar { display: block; width: 46px; height: 6px; margin-top: 2px; border: 1.5px solid var(--ink); border-radius: 99px; overflow: hidden; background: var(--paper); }
+.sim-tanda-bar > i { display: block; height: 100%; background: var(--merah); transform-origin: left; }
+.sim-orang { padding: 1px 6px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.35; }
+.sim-orang b { font-weight: 800; color: var(--stabilo); }
+.sim-orang.is-kerja { display: none; }
+.sim-orang.is-anda { background: var(--merah); font-weight: 800; }
+.sim-orang.is-pelanggan { background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); padding: 0 5px; font-size: 10.5px; }
+.sim-orang.is-pelanggan.is-kesal { background: var(--merah-muda); border-color: var(--merah); color: var(--merah-tua); }
+/* Nama titik ditulis di lantai, di bawah lingkarannya, seperti marka bengkel. */
+.sim-titik {
+  position: absolute; left: 0; top: 0; visibility: hidden; white-space: nowrap; will-change: transform;
+  padding: 0 5px; border-radius: 5px; background: rgba(255, 255, 255, .88);
+  font-size: 10.5px; font-weight: 800; line-height: 1.5; color: var(--ink);
+}
+.sim-titik:not(.is-di):not(.is-tuju) { display: none; }
+.sim-orang.is-pelanggan.is-naik { margin-top: -19px; }
+.sim-titik.is-di { background: var(--stabilo); }
+.sim-titik.is-tuju { background: var(--merah); color: #fff; }
+@media (min-width: 700px) {
+  .sim-titik { font-size: 12px; }
+  .sim-orang.is-pelanggan { font-size: 11.5px; }
+  .sim-tanda { font-size: 12px; padding: 3px 8px 4px; }
+  .sim-tanda.is-antre b { display: inline; }
+  .sim-tanda.is-antre { padding: 3px 8px 4px; font-size: 12px; }
+  .sim-tanda.is-antre.is-selang { margin-top: 0; }
+  .sim-orang { font-size: 12px; }
+  .sim-orang.is-kerja { display: block; }
+  .sim .sim-kabar { font-size: .85rem; padding: .55rem .75rem; }
+}
+
+.sim-rapor { border: var(--line) solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--paper); text-align: left; }
+.sim-rapor > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .6rem .9rem; }
+.sim-rapor > div + div { border-top: 2px solid var(--ink); }
+.sim-rapor dd { font-family: var(--display); font-weight: 800; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.sim-rapor .is-merah { background: var(--merah); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-kanvas, .sim-hari > i, .sim-kabar-masuk-enter-active, .sim-kabar-masuk-leave-active { transition: none; }
+}
+
+/* Tahap alur satu mobil: lima ruas, ruas yang sudah lewat berisi tinta, ruas sekarang stabilo. */
+.sim-alur { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.sim-alur li {
+  padding: 1px 0; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--paper);
+  font-size: .68rem; font-weight: 700; line-height: 1.5; text-align: center; color: var(--ink-soft);
+}
+.sim-alur li.is-lewat { background: var(--ink); color: #fff; }
+.sim-alur li.is-kini { background: var(--stabilo); color: var(--ink); font-weight: 800; }
+
+.sim-ulasan { padding: .65rem .8rem; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); }
+.sim-bintang { display: inline-flex; gap: 1px; }
+.sim-bintang svg { width: 1rem; height: 1rem; color: var(--paper); stroke: var(--ink); stroke-width: 1.6; }
+.sim-bintang svg.is-isi { color: var(--stabilo); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-target, .sim-kamera, .sim-perlu button, .sim-dok button, .sim-tempo button { transition: none; }
+}
+
+.sim-suara {
+  display: grid; place-items: center; width: 44px; height: 44px; flex: none; cursor: pointer;
+  border: var(--line) solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow-sm);
+}
+.sim-suara:hover { background: #fffbe0; }
+.sim-suara:active { background: var(--stabilo); }
+.sim-suara[aria-pressed="false"] { color: #5f5f5f; }
+
+.sim-skor-akhir { padding: 1.25rem; border: var(--line) solid var(--ink); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow-sm); }
+.sim-skor-angka { font-size: clamp(3.2rem, 16vw, 4.75rem); font-weight: 800; line-height: 1; }
+.sim-skor-dari { font-size: 1rem; font-weight: 700; }
+
+/* Di sampul dan hasil, adegan hanya jadi latar popup, jadi tanda mobil dan nama pelanggan disembunyikan. */
+.is-awal .sim-tanda, .is-awal .sim-orang.is-pelanggan, .is-awal .sim-titik, .is-hasil .sim-lapis { display: none; }
+.sim-bintang-satu { width: 1rem; height: 1rem; color: var(--stabilo); stroke: var(--ink); stroke-width: 1.6; }
+
+/* Layar lebar: kartu konteks pindah ke sudut kiri bawah yang kosong, supaya tidak menutupi halaman depan bengkel. */
+@media (min-width: 1024px) {
+  .sim-bawah { grid-template-columns: 23rem minmax(0, 1fr) 23rem; align-items: end; column-gap: .75rem; }
+  .sim-konteks { grid-column: 1; grid-row: 1 / span 2; max-height: 60dvh; }
+  .sim-kabar { grid-column: 2; grid-row: 1; }
+  .sim-dok { grid-column: 2; grid-row: 2; }
+}
+
+/* Target: tanda centang berlatar tinta bila tercapai, kotak kosong bila masih berjalan, silang merah bila gagal. */
+.sim-sasaran { border: var(--line) solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--paper); }
+.sim-sasaran li { display: flex; align-items: flex-start; gap: .7rem; padding: .6rem .8rem; font-size: .95rem; line-height: 1.35; }
+.sim-sasaran li + li { border-top: 2px solid var(--ink); }
+.sim-sasaran-tanda { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; flex: none; margin-top: .1rem; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); }
+.sim-sasaran .is-tercapai { background: #fff6bf; }
+.sim-sasaran .is-tercapai .sim-sasaran-tanda { background: var(--ink); color: #fff; }
+.sim-sasaran .is-gagal .sim-sasaran-tanda { border-color: var(--merah); color: var(--merah-tua); }
+
+/* Lencana: yang sudah diraih dicap tinta merah seperti stempel hasil, yang belum bergaris putus dengan cara meraihnya. */
+.sim-lencana { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.sim-lencana li { display: grid; align-content: start; gap: .15rem; padding: .6rem .7rem; border: 2px dashed var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink-soft); }
+.sim-lencana li b { font-size: 1rem; font-weight: 800; line-height: 1.2; }
+.sim-lencana li.is-punya { border: 3px solid var(--merah); color: var(--ink); }
+.sim-lencana li.is-punya b { color: var(--merah-tua); }
+.sim-lencana-baru { justify-self: start; padding: 0 .4rem; border-radius: 5px; background: var(--stabilo); font-size: .72rem; font-weight: 800; color: var(--ink); }
+@media (min-width: 560px) { .sim-lencana { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Lapisan permainan gelap tanpa bingkai: kendali menumpang di atas bengkel seperti lapisan game, bukan kartu kertas.
+   Popup keputusan tetap lembar kertas, karena di sana pemain membaca dan memilih. */
+.sim { background: #b9b2a4; background-image: none; }
+.sim-hud, .sim-lapis { --kaca: rgba(16, 18, 24, .8); --tipis: rgba(255, 255, 255, .14); --garis: rgba(255, 255, 255, .16); --merah-terang: #ffa198; }
+.sim-hud { color: #fff; }
+.sim-hud :focus-visible { outline: 3px solid var(--stabilo); outline-offset: 2px; }
+.sim-hari { height: 4px; background: rgba(16, 18, 24, .35); }
+.sim-hari > i { background: var(--stabilo); }
+.sim-jam, .sim-tempo, .sim-suara, .sim-target, .sim-kamera, .sim-perlu button, .sim-konteks, .sim .sim-kabar {
+  border: 0; box-shadow: none; background: var(--kaca); color: #fff;
+}
+.sim-jam { border-radius: 14px; font-size: 1.5rem; padding: .3rem .75rem .6rem; }
+.sim-jam.is-henti { background: var(--kaca); color: var(--stabilo); }
+.sim-tenaga { height: 5px; border-top: 0; background: rgba(255, 255, 255, .2); }
+.sim-tenaga > i { background: #fff; }
+.sim-tenaga.is-lelah > i { background: var(--merah-terang); }
+.sim-tempo { border-radius: 14px; }
+.sim-tempo button { border-left: 1px solid var(--garis); }
+.sim-tempo button:hover:not(:disabled), .sim-suara:hover, .sim-kamera:hover, .sim-target:hover, .sim-perlu button:hover { background: rgba(60, 64, 74, .9); }
+.sim-tempo button:active:not(:disabled), .sim-suara:active { background: var(--stabilo); color: var(--ink); }
+.sim-tempo button[aria-pressed="true"] { background: var(--stabilo); color: var(--ink); }
+.sim-tempo button:disabled { color: rgba(255, 255, 255, .45); }
+.sim-suara { border-radius: 14px; }
+.sim-suara[aria-pressed="false"] { color: rgba(255, 255, 255, .6); }
+.sim-perlu button, .sim-kamera, .sim-target { border-radius: 12px; }
+.sim-perlu button:active, .sim-kamera:active, .sim-target:active { transform: scale(.97); }
+.sim-perlu button.is-kuning, .sim-perlu button.is-kuning:hover { background: var(--stabilo); color: var(--ink); }
+.sim-target.is-capai, .sim-target.is-capai:hover { background: var(--kaca); color: var(--stabilo); }
+.sim-target-bagian { border-left: 1px solid var(--garis); }
+.sim-bintang-satu { stroke: none; }
+.sim-hud .sim-skor { border: 0; border-radius: 99px; background: var(--stabilo); color: var(--ink); box-shadow: none; }
+.sim .sim-kabar { border-radius: 12px; font-weight: 600; }
+
+.sim-konteks { --ink-soft: #c9cdd6; --merah-tua: var(--merah-terang); border-radius: 18px; padding: .8rem .9rem; }
+.sim-arahan { margin: -.8rem -.9rem .65rem; padding: .5rem .9rem; border-bottom: 0; color: var(--ink); }
+.sim-tutup { border: 0; background: var(--tipis); color: #fff; }
+.sim-tutup:hover { background: rgba(255, 255, 255, .24); }
+.sim-tutup:active { background: var(--stabilo); color: var(--ink); }
+.sim-hud .u-btn { border: 0; box-shadow: none; background: var(--tipis); color: #fff; }
+.sim-hud .u-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .24); }
+.sim-hud .u-btn:active:not(:disabled) { transform: scale(.98); }
+.sim-hud .u-btn-hitam, .sim-hud .u-btn-hitam:hover:not(:disabled) { background: var(--stabilo); color: var(--ink); }
+.sim-konteks .u-chip { border: 0; background: var(--tipis); color: #fff; }
+.sim-konteks .u-chip-merah { background: var(--merah); color: #fff; }
+.sim-konteks .u-chip-kuning { background: var(--stabilo); color: var(--ink); }
+.sim-konteks .sim-alur li { border: 0; background: rgba(255, 255, 255, .1); color: #c9cdd6; }
+.sim-konteks .sim-alur li.is-lewat { background: rgba(255, 255, 255, .3); color: #fff; }
+.sim-konteks .sim-alur li.is-kini { background: var(--stabilo); color: var(--ink); }
+
+/* Dok: enam tombol lepas, tanpa bingkai bersama. */
+.sim-dok { gap: .3rem; overflow: visible; border: 0; background: none; box-shadow: none; }
+.sim-dok button, .sim-dok button:first-child { border: 0; border-radius: 14px; background: var(--kaca); color: #fff; }
+.sim-dok button:hover:not(:disabled) { background: rgba(60, 64, 74, .9); }
+.sim-dok button:active:not(:disabled), .sim-dok button[aria-pressed="true"] { background: var(--stabilo); color: var(--ink); }
+.sim-dok button.is-tuju { background: var(--kaca); box-shadow: inset 0 0 0 2px var(--stabilo); color: var(--stabilo); }
+.sim-dok button:disabled { color: rgba(255, 255, 255, .5); }
+.sim-dok button:focus-visible { outline-offset: 2px; }
+@media (min-width: 700px) { .sim-dok { gap: .4rem; } }
+
+/* Tanda di atas mobil dan orang ikut gelap, supaya terbaca di atas lantai terang maupun aspal. */
+.sim-tanda { border: 0; border-radius: 9px; box-shadow: none; background: var(--kaca); color: #fff; }
+.sim-tanda.is-telat span { color: var(--merah-terang); }
+.sim-tanda.is-cek { background: var(--kaca); }
+.sim-tanda.is-cek span { color: #a5ecc0; }
+.sim-tanda.is-perlu { background: var(--stabilo); color: var(--ink); }
+.sim-tanda.is-perlu span { color: inherit; }
+.sim-tanda.is-pilih { box-shadow: 0 0 0 3px var(--stabilo); }
+.sim-tanda-bar { height: 5px; border: 0; background: rgba(255, 255, 255, .25); }
+.sim-tanda-bar > i { background: var(--stabilo); }
+.sim-orang { background: var(--kaca); }
+.sim-orang.is-pelanggan { border: 0; background: rgba(255, 255, 255, .92); }
+.sim-orang.is-pelanggan.is-kesal { background: var(--merah); color: #fff; }
+.sim-titik { background: var(--kaca); color: #fff; }
+.sim-titik.is-di { background: var(--stabilo); color: var(--ink); }
+.sim-dok button[aria-pressed="true"]:disabled { color: var(--ink); }
+
+/* Rapor pekan: satu baris per hari dengan batang skor. */
+.sim-pekan { display: grid; gap: .45rem; }
+.sim-pekan li { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 2.2rem; align-items: center; gap: .6rem; }
+.sim-pekan-batang { height: .7rem; border: 2px solid var(--ink); border-radius: 99px; overflow: hidden; background: var(--paper); }
+.sim-pekan-batang > i { display: block; height: 100%; background: var(--merah); }
+@media (max-width: 480px) { .sim-pekan li { grid-template-columns: minmax(0, 1fr) 2.2rem; } .sim-pekan-batang { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Keadaan mekanik di samping namanya. Warna selalu ditemani kata, jadi tidak bergantung pada warna saja. */
+.sim-rasa { margin-left: 5px; padding: 0 5px; border-radius: 99px; font-style: normal; font-weight: 800; background: var(--stabilo); color: var(--ink); }
+.sim-rasa.is-kesal { background: var(--merah); color: #fff; }
+.sim-orang.is-absen { display: none; }
+.sim-orang.is-kerja .sim-rasa { display: inline; }
+
+/* Alarm pagi dan jam tidur: kamar terlihat di belakang, kartunya menepi supaya tidak menutupi adegan. */
+.sim-tirai.is-gelap { background: rgba(14, 14, 16, .22); }
+@media (max-width: 699.98px) { .sim-tirai.is-gelap .sim-pop { margin-block: auto 0; } }
+@media (min-width: 1024px) { .sim-tirai.is-gelap .sim-pop { justify-self: end; max-width: 30rem; margin-right: 2vw; } }
+
+/* Analog jalan: di HP menumpang di atas dok sebelah kanan (jempol kanan), di layar lebar di sudut kanan bawah. */
+.sim-bawah { position: relative; }
+.sim-analog {
+  position: absolute; right: .6rem; bottom: calc(100% + .35rem); display: grid; place-items: center; width: 92px; height: 92px;
+  border: 2px solid rgba(255, 255, 255, .5); border-radius: 50%; background: rgba(16, 18, 24, .62);
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+}
+.sim-analog > i { width: 42px; height: 42px; border-radius: 50%; background: var(--stabilo); pointer-events: none; }
+.sim-analog.is-pegang { cursor: grabbing; border-color: #fff; }
+.sim-analog.is-mati > i { background: rgba(255, 255, 255, .4); }
+@media (min-width: 1024px) { .sim-analog { right: .75rem; bottom: .75rem; width: 104px; height: 104px; } }
+
+/* Adegan perjalanan pagi: hanya keterangan jam dan tombol lewati, supaya jalanannya terlihat. */
+.sim-jalan { position: absolute; inset: auto 0 0; z-index: 40; display: grid; justify-items: center; gap: .5rem; padding: .75rem .75rem max(1rem, env(safe-area-inset-bottom)); }
+.sim-jalan .u-notice { box-shadow: var(--shadow-sm); }
+.sim-jalan .u-btn { min-height: 44px; }
+
+/* Kotak bicara: cerita dan percakapan tampil satu kalimat di bawah layar, supaya bengkel tetap terlihat di atasnya. */
+.sim-tirai.is-bicara { align-items: end; background: rgba(20, 20, 20, .14); }
+.sim-bicara {
+  --ink-soft: #c9cdd6; justify-self: center; width: 100%; max-width: 44rem; max-height: calc(100dvh - 1.5rem); overflow-y: auto;
+  padding: 1rem 1rem 1.05rem; border-radius: 18px; background: #14161c; color: #fff;
+}
+.sim-bicara:focus, .ujian .sim-bicara:focus-visible { outline: none; }
+.sim-bicara-judul { font-weight: 800; font-size: 1.2rem; line-height: 1.15; }
+h1.sim-bicara-judul { font-size: clamp(1.45rem, 5.4vw, 1.9rem); }
+.sim-bicara-ket { margin-top: .2rem; font-size: .82rem; line-height: 1.35; color: var(--ink-soft); }
+.sim-bicara-siapa { display: inline-block; margin-top: .7rem; padding: .12rem .55rem; border-radius: 7px; background: var(--stabilo); color: var(--ink); font-weight: 800; font-size: .82rem; }
+.sim-bicara-siapa.is-anda { background: var(--merah); color: #fff; }
+.sim-bicara-teks { min-height: 4.6em; margin-top: .55rem; font-size: 1.06rem; line-height: 1.5; }
+.sim-bicara-aksi { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; margin-top: .6rem; }
+.sim-bicara-hitung { margin-right: auto; font-size: .82rem; color: var(--ink-soft); }
+.sim-bicara-isi { margin-top: .75rem; }
+.sim-bicara-ulang { display: inline-flex; align-items: center; min-height: 44px; margin-top: .4rem; color: #fff; font-size: .85rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sim-bicara-ulang:hover { color: var(--stabilo); }
+.sim-bicara .u-btn { border: 0; box-shadow: none; background: rgba(255, 255, 255, .14); color: #fff; }
+.sim-bicara .u-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .24); }
+.sim-bicara .u-btn:active:not(:disabled) { transform: scale(.98); }
+.sim-bicara .u-btn-hitam, .sim-bicara .u-btn-hitam:hover:not(:disabled) { background: var(--stabilo); color: var(--ink); }
+.sim-bicara .u-btn-merah, .sim-bicara .u-btn-merah:hover:not(:disabled) { background: var(--merah); color: #fff; }
+.sim-bicara .u-btn:disabled { opacity: .5; }
+.sim-bicara .u-label { color: #fff; }
+.sim-bicara .u-opsi { color: var(--ink); }
+.ujian .sim-bicara :focus-visible { outline: 3px solid var(--stabilo); outline-offset: 2px; }
+@media (min-width: 700px) { .sim-bicara { padding: 1.25rem 1.4rem 1.3rem; } .sim-bicara-teks { font-size: 1.15rem; } }
+
+/* Papan peringkat pemain: baris perangkat ini berlatar stabilo. */
+.sim-peringkat { border: var(--line) solid var(--ink); border-radius: 12px; overflow: hidden; }
+.sim-peringkat li { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto 2.6rem; align-items: center; gap: .6rem; padding: .5rem .75rem; }
+.sim-peringkat li + li { border-top: 2px solid var(--ink); }
+.sim-peringkat li.is-saya { background: var(--stabilo); font-weight: 700; }
+.sim-peringkat li > b { text-align: right; font-size: 1.1rem; }
+.sim-bicara-ulang { margin-left: .75rem; }
+.sim-jenjang { margin-right: .25em; }
+.sim-orang.is-duduk .sim-jenjang { display: none; }
+/* Brief pagi di layar lebar: kartu menepi ke kiri supaya area brief di kanan terlihat. */
+@media (min-width: 1024px) { .sim-tirai.is-kiri { background: rgba(20, 20, 20, .12); } .sim-tirai.is-kiri .sim-pop { justify-self: end; margin-right: 2vw; } }
+/* Di HP analog menumpang di atas diorama, jadi ia dibuat tembus pandang selama tidak dipegang. */
+@media (max-width: 1023.98px) { .sim-analog:not(.is-pegang) { opacity: .55; } }
+.ujian .sim-pop:focus-visible { outline: none; }
+/* Baris aksi tetap terlihat saat isi kartu lebih tinggi dari layar. */
+.sim-aksi-lekat { position: sticky; bottom: -.75rem; margin-inline: -1.1rem; padding: .65rem 1.1rem .75rem; border-top: 2px solid var(--ink); background: var(--paper); }
+/* Tombol zum hanya di layar lebar; di HP zum memakai cubitan dua jari. */
+.sim-zum { display: none; gap: .35rem; }
+.sim-zum .sim-kamera { display: grid; place-items: center; width: 44px; padding: 0; }
+@media (min-width: 700px) { .sim-zum { display: flex; } }
+
+/* Nama titik di dok: pendek di layar sempit dan di HP rebah, lengkap di layar lebar. */
+.sim-nama-panjang { display: none; }
+@media (min-width: 640px) { .sim-nama-pendek { display: none; } .sim-nama-panjang { display: inline; } }
+
+/* HP direbahkan (lanskap, layar pendek): panel konteks di kiri bawah, dok di tengah, analog di kanan bawah,
+   dan kartu menepi ke samping supaya bengkel tetap terlihat. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .sim-atas, .sim-baris { padding: .4rem .5rem 0; }
+  .sim-baris { padding-top: .3rem; }
+  .sim-perlu { flex-direction: row; align-items: center; padding: .3rem .5rem; overflow-x: auto; }
+  .sim-bawah { grid-template-columns: 17rem minmax(0, 1fr) 5.75rem; align-items: end; column-gap: .5rem; padding: .35rem .5rem max(.4rem, env(safe-area-inset-bottom)); }
+  .sim-konteks { grid-column: 1; grid-row: 1 / span 2; max-width: none; max-height: calc(100dvh - 9.75rem); padding: .55rem .65rem; font-size: .9rem; }
+  .sim-konteks .sim-arahan { margin: -.55rem -.65rem .45rem; padding: .35rem .65rem; font-size: .76rem; }
+  .sim-kabar { grid-column: 2; grid-row: 1; }
+  .sim-dok { grid-column: 2; grid-row: 2; }
+  .sim-analog { right: .5rem; bottom: max(.4rem, env(safe-area-inset-bottom)); width: 84px; height: 84px; }
+  .sim-analog > i { width: 36px; height: 36px; }
+  .sim-tirai { padding: .5rem; }
+  .sim-tirai .sim-pop { max-width: min(31rem, 50vw); margin-block: auto; padding: .9rem 1rem 1rem; }
+  .sim-tirai.is-gelap .sim-pop { justify-self: end; }
+  .sim-tirai.is-kiri { background: rgba(20, 20, 20, .12); }
+  .sim-tirai.is-kiri .sim-pop { justify-self: end; }
+  .sim-tirai.is-bicara .sim-bicara { justify-self: end; max-width: min(34rem, 54vw); max-height: calc(100dvh - 1rem); padding: .8rem .9rem .85rem; }
+  .sim-bicara-teks { min-height: 3.2em; font-size: 1rem; }
+  .sim-jam-besar { font-size: 3rem; }
+  .sim-nama-pendek { display: inline; }
+  .sim-nama-panjang { display: none; }
+  .sim-dok { gap: .25rem; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
+  .sim-bawah { grid-template-columns: 14.5rem minmax(0, 1fr) 5.5rem; }
+  .sim-konteks { font-size: .84rem; }
+}
+/* Pagi: keterangan menepi supaya kamar dan jalan tetap terlihat, karena pemain langsung menggerakkan tokohnya. */
+.sim-pagi { position: absolute; top: max(.75rem, env(safe-area-inset-top)); left: max(.75rem, env(safe-area-inset-left)); z-index: 40; width: min(21rem, calc(100vw - 1.5rem)); max-height: 46dvh; overflow-y: auto; padding: .8rem .9rem; border: 2px solid var(--ink); border-radius: 14px; background: #fff; box-shadow: var(--shadow-sm); }
+.sim-pagi-jam { font-size: 2.4rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.sim-pagi-jam.is-telat { color: #b70000; }
+@media (orientation: landscape) and (max-height: 520px) { .sim-pagi { width: 17rem; max-height: calc(100dvh - 1.5rem); } }
+/* Analog di kamar dan di jalan: tidak ada dok keputusan, jadi ia duduk di sudut kanan bawah dan tidak tembus pandang. */
+.sim-analog.is-bebas { top: auto; right: max(1rem, env(safe-area-inset-right)); bottom: max(1.25rem, env(safe-area-inset-bottom)); opacity: 1 !important; }
+@media (max-width: 1023.98px) and (orientation: portrait) { .sim-pagi { max-height: 38dvh; } }
+/* Catatan di dalam kotak gelap: teksnya harus tinta gelap, bukan mewarisi putih dari kotaknya. */
+.sim-bicara .u-notice, .sim-pop .u-notice { color: var(--ink); }
+/* Ucapan amin setelah berdoa: satu kalimat di bawah layar, kamar tetap terlihat. */
+.sim-aamiin { position: absolute; left: 50%; bottom: max(2rem, env(safe-area-inset-bottom)); z-index: 40; transform: translateX(-50%); max-width: calc(100vw - 2rem); padding: .8rem 1.2rem; border-radius: 14px; background: #14161c; color: #fff; font-size: 1.25rem; font-weight: 800; text-align: center; }
+/* Kartu brief menepi ke kanan karena area brief ada di sisi kiri bengkel. Catatan kuning selalu bertinta gelap. */
+.ujian .u-notice:not(.sim-kabar) { color: var(--ink); }
+/* Kabar di HUD selalu kaca gelap bertulisan putih, apa pun urutan berkas gaya dimuat. */
+.ujian.sim .u-notice.sim-kabar { border: 0; background: var(--kaca); color: #fff; }

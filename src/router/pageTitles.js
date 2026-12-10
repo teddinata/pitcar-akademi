@@ -1,5 +1,6 @@
 // Judul tab per rute (kunci = pola rute lengkap). Rute yang tidak terdaftar memakai judul h1 halaman.
 export const JUDUL_RUTE = {
+  '/simulasi-kabeng': 'Simulasi Kepala Bengkel',
   '/login': 'Masuk',
   '/dashboard/quiz': 'Quiz',
   '/dashboard/quiz/history': 'Riwayat Quiz',
@@ -28,6 +29,8 @@ export const JUDUL_RUTE = {
   '/dashboard/asesmen/rekap/:id': 'Rekap Asesmen',
   '/dashboard/asesmen/calon-kabeng': 'Assessment Calon Kabeng',
   '/dashboard/asesmen/calon-kabeng/materi/:id': 'Materi Calon Kabeng',
+  '/dashboard/asesmen/simulasi': 'Pemain Simulasi',
+  '/dashboard/asesmen/simulasi/:playerId': 'Pemain Simulasi',
   '/dashboard/akademi-offline': 'Kelas Offline',
   '/dashboard/akademi-offline/materi/:id': 'Materi Kelas Offline',
   '/dashboard/asesmen/paket': 'Paket Asesmen',
