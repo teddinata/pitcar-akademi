@@ -199,6 +199,8 @@ export function buatPanggung(canvas, { logoUrl, tempel, tenang = false, saatHila
     scene.fog.near = semua.jarak + 12
     scene.fog.far = Math.max(semua.jarak + 20, semua.jarak * 1.38)
     kameraLompat = kameraLompat || lompat
+    // Pengukuran di atas meminjam kamera dan berakhir di bingkai kamar; kembalikan ke tempatnya semula.
+    pasangKamera(kam.sasaran, kam.jarak)
     kotor = true
   }
 

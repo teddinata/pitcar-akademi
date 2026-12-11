@@ -306,6 +306,40 @@
       <AnalogJalan v-if="!pagiManual" class="is-bebas" aktif @arah="(x, y) => panggungRef?.analog(x, y)" />
     </template>
 
+    <!-- Bengkel tutup: ringkasan satu layar sebelum pulang -->
+    <div v-if="layar === 'tutup' && st" class="sim-tirai">
+      <section ref="kartuTutup" class="sim-pop sim-ringkas" role="dialog" aria-modal="true" aria-labelledby="tp-judul" tabindex="-1">
+        <div class="sim-ringkas-kepala">
+          <p class="text-sm font-bold tabular-nums">Hari ke-{{ st.hari }}, {{ temaHari.nama }}. Bengkel tutup jam {{ jamLabel(st.menit) }}.</p>
+          <h2 id="tp-judul" class="u-display mt-1 text-2xl font-extrabold leading-tight">Ringkasan hari ini</h2>
+          <p class="sim-ringkas-skor">
+            <span class="u-display sim-ringkas-nilai"><span class="sr-only">Skor shift </span>{{ total }}</span>
+            <span class="min-w-0"><span class="text-sm font-bold">dari 100</span><br /><b class="u-display text-lg leading-tight">{{ S.predikat(total) }}</b></span>
+          </p>
+          <p v-if="rekorBaru" class="mt-1 text-sm font-bold">Rekor baru di perangkat ini.</p>
+        </div>
+        <div class="sim-ringkas-isi">
+          <dl class="sim-ringkas-angka">
+            <div><dt>Mobil diserahkan</dt><dd>{{ hasil.diserahkan }}/{{ hasil.total }}</dd></div>
+            <div><dt>Tepat janji</dt><dd>{{ hasil.tepat }}/{{ hasil.berjanji }}</dd></div>
+            <div><dt>Rating pelanggan</dt><dd>{{ hasil.rating == null ? 'belum ada' : angkaRating(hasil.rating) }}</dd></div>
+            <div><dt>Omzet</dt><dd>{{ S.rupiah(hasil.omzet) }}</dd></div>
+          </dl>
+          <ul class="sim-sasaran sim-ringkas-target" aria-label="Target hari ini">
+            <li v-for="t in sasaran" :key="t.id" :class="t.status === 'tercapai' ? 'is-tercapai' : 'is-gagal'">
+              <span class="sim-sasaran-tanda" aria-hidden="true"><CheckIcon v-if="t.status === 'tercapai'" class="h-4 w-4" /><XMarkIcon v-else class="h-4 w-4" /></span>
+              <span class="min-w-0 flex-1"><b>{{ t.judul }}</b><span class="sr-only">, {{ t.status === 'tercapai' ? 'tercapai' : 'tidak tercapai' }}</span><br /><span class="text-sm">{{ t.ket[0].toUpperCase() + t.ket.slice(1) }}.</span></span>
+            </li>
+          </ul>
+          <p v-if="catatanTutup" class="text-sm leading-snug">{{ catatanTutup }}</p>
+        </div>
+        <div class="sim-ringkas-aksi">
+          <button type="button" class="u-btn u-btn-merah u-btn-besar w-full sm:w-auto" @click="pulangKeRumah">Pulang naik motor</button>
+          <p class="mt-2 text-xs text-[color:var(--ink-soft)]">Rincian tiap keputusan muncul setelah Anda tidur.</p>
+        </div>
+      </section>
+    </div>
+
     <!-- Pulang: motor dikendarai sendiri dengan analog -->
     <template v-if="layar === 'jalan' && st">
       <div class="sim-jalan">
@@ -358,7 +392,7 @@
         <div class="sim-aksi-lekat mt-3">
           <button type="button" class="u-btn u-btn-merah u-btn-besar w-full sm:w-auto" @click="tidur">Tidur sekarang</button>
         </div>
-        <p class="mt-2 text-xs text-[color:var(--ink-soft)]">Bila tenaga habis sebelum tidur, Anda pingsan di tempat dan bangun lebih siang. Hasil hari ini muncul setelah Anda tidur.</p>
+        <p class="mt-2 text-xs text-[color:var(--ink-soft)]">Bila tenaga habis sebelum tidur, Anda pingsan di tempat dan bangun lebih siang. Rincian hasil hari ini muncul setelah Anda tidur.</p>
       </section>
     </div>
 
@@ -854,6 +888,7 @@ const kartuRumah = ref(null)
 const kartuBrief = ref(null)
 const kartuLembur = ref(null)
 const kartuMalam = ref(null)
+const kartuTutup = ref(null)
 const topik = ref([])
 const panggungRef = ref(null)
 // Kartu sampul dan kartu rumah menepi di layar lebar; diorama dibingkai di sisi yang kosong.
@@ -958,8 +993,18 @@ function periksaSelesai() {
   papan.value = false
   targetBuka.value = false
   simpan()
-  pulangKeRumah()
+  bunyi('selesai')
+  layar.value = 'tutup'
+  nextTick(() => kartuTutup.value?.focus())
 }
+// Yang tidak muat di angka: mobil menginap dan lencana yang baru didapat.
+const catatanTutup = computed(() => {
+  const k = []
+  const inap = hasil.value.belum.length
+  if (inap) k.push(`${inap} mobil belum selesai dan menginap di bengkel.`)
+  if (lencanaBaru.value.length) k.push(`Lencana baru: ${lencanaBaru.value.map((id) => M.LENCANA.find((l) => l.id === id).nama).join(', ')}.`)
+  return k.join(' ')
+})
 
 // ---- hari Kepala Bengkel: rumah, brief, istirahat, lembur, tidur
 const diri = computed(() => st.value.diri)
@@ -1176,7 +1221,6 @@ function usaiTidur() {
   hariIni.value = { hari: s.hari + 1, tenaga: d.tenagaBesok, tidur: d.tidur, pingsan: !!d.pingsanMalam, rencana: !!d.malamIni?.includes('rencana'), bawaan, riwayat }
   tulisKunci(KUNCI_HARI, hariIni.value)
   kirim(catatan, r, bawaan)
-  bunyi('selesai')
   layar.value = 'hasil'
   simpan()
   nextTick(() => kartuHasil.value?.focus())
@@ -1270,9 +1314,9 @@ function lanjutkanSimpanan() {
   sapa.value = false
   const s = st.value
   jeda.value = s.fase === 'kerja' && !s.selesai
-  // Permainan yang dimuat ulang setelah bengkel tutup langsung dianggap sudah di rumah.
-  if (s.selesai && s.fase !== 'usai' && s.diri.tibaRumah == null) S.pulang(s)
-  layar.value = s.fase === 'usai' ? 'hasil' : s.selesai ? 'malam' : s.fase === 'kerja' ? 'main' : s.fase
+  // Dimuat ulang setelah bengkel tutup tetapi belum pulang: ringkasan hari ditampilkan lagi.
+  layar.value = s.fase === 'usai' ? 'hasil' : s.selesai ? (s.diri.tibaRumah == null ? 'tutup' : 'malam') : s.fase === 'kerja' ? 'main' : s.fase
+  if (layar.value === 'tutup') nextTick(() => kartuTutup.value?.focus())
   nextTick(() => { seketika.value = false })
 }
 

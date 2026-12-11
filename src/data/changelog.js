@@ -5,6 +5,15 @@
 // 'perbaikan' (bug fix). Tulis dari sudut pandang pengguna, bukan nama file.
 export const CHANGELOG = [
   {
+    version: '1.32.3',
+    date: '2026-12-11',
+    title: 'Ringkasan hari saat bengkel tutup',
+    items: [
+      { type: 'baru', text: 'Simulasi Kepala Bengkel: begitu bengkel tutup, muncul ringkasan satu layar berisi skor, mobil diserahkan, tepat janji, rating, omzet, dan tiga target hari itu, sebelum Anda pulang.' },
+      { type: 'perbaikan', text: 'Simulasi Kepala Bengkel: latar di belakang kartu tidak lagi berpindah ke kamar ketika tata letak layar berubah.' },
+    ],
+  },
+  {
     version: '1.32.2',
     date: '2026-12-10',
     title: 'Pratinjau tautan Simulasi Kepala Bengkel',
