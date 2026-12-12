@@ -16,7 +16,11 @@
         <p>Dicetak {{ todayWib() }}</p>
       </div>
 
-      <p class="mt-3 text-xs text-[color:var(--ink-soft)] print:hidden">Klik nilai untuk melihat jawaban per soal.</p>
+      <InsightPanel class="mt-4" :status="insight.status.value" :names="names" :busy-people="insight.busyPeople.value" :starting="insight.starting.value"
+                    @run="runInsight()" @open="openPerson" />
+      <p v-if="insight.error.value" class="mt-2 text-sm font-bold text-[color:var(--merah)] print:hidden" role="alert">Status analisis AI belum bisa dimuat: {{ insight.error.value }}</p>
+
+      <p class="mt-5 text-xs text-[color:var(--ink-soft)] print:hidden">Klik nilai untuk melihat jawaban per soal. Klik nama untuk analisis AI per peserta.</p>
       <p class="mt-1 text-xs text-[color:var(--ink-soft)]">Lulus program bila semua materi selesai, rata-rata minimal {{ passScore }}, dan tiap materi minimal {{ passScore }}. Nilai {{ data.remedial_from }}-{{ passScore - 1 }}: remedial. Di bawah {{ data.remedial_from }}: pembelajaran ulang. Nilai materi = terbaik dari tes awal dan susulan.</p>
       <div class="mt-2 flex flex-wrap gap-2 print:hidden">
         <LChip v-for="(s, k) in RESULT_STATUS" :key="k" :tone="s.tone">{{ s.label }}</LChip>
@@ -35,7 +39,13 @@
           </thead>
           <tbody>
             <tr v-for="r in data.rows" :key="r.participant.id">
-              <th scope="row">{{ r.participant.name }}<span v-if="r.participant.job" class="block text-xs font-semibold text-[color:var(--ink-soft)]">{{ r.participant.job }}</span></th>
+              <th scope="row">
+                <button type="button" class="l-orang" @click="person = r">
+                  <span class="block">{{ r.participant.name }}</span>
+                  <span v-if="r.participant.job" class="block text-xs font-semibold text-[color:var(--ink-soft)]">{{ r.participant.job }}</span>
+                  <span class="l-orang-ket block text-xs print:hidden" :class="personLabel(r).tone">{{ personLabel(r).text }}</span>
+                </button>
+              </th>
               <td v-for="c in r.cells" :key="c.topic_id" class="text-center">
                 <component :is="selesai(c).length ? 'button' : 'div'" :type="selesai(c).length ? 'button' : undefined" class="l-cell" :class="`t-${RESULT_STATUS[c.status]?.tone || 'gray'}`" :aria-label="selesai(c).length ? `Lihat jawaban ${r.participant.name}, ${topicName(c.topic_id)}, nilai ${fmtScore(c.final)}` : undefined" @click="buka(r, c)">
                   <span class="u-display text-base font-extrabold leading-tight">{{ fmtScore(c.final) }}</span>
@@ -58,6 +68,7 @@
             <LChip :tone="PROGRAM_STATUS[r.status].tone" class="shrink-0">{{ PROGRAM_STATUS[r.status].label }}</LChip>
           </div>
           <p class="mt-2 text-sm">Rata-rata <b class="u-display text-lg">{{ fmtScore(r.average) }}</b> · {{ r.done }}/{{ r.total }} materi selesai</p>
+          <button type="button" class="u-btn mt-3 w-full justify-center" @click="person = r">{{ personLabel(r).text }}</button>
           <ul class="mt-3 space-y-2">
             <li v-for="c in r.cells" :key="c.topic_id">
               <component :is="selesai(c).length ? 'button' : 'div'" :type="selesai(c).length ? 'button' : undefined" class="l-baris flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border-2 border-[color:var(--ink)] px-3 py-2 text-left" :class="`l-bg-${RESULT_STATUS[c.status]?.tone || 'gray'}`" @click="buka(r, c)">
@@ -82,6 +93,8 @@
       </ul>
     </LDialog>
     <AttemptDialog :attempt-id="detailId" @close="detailId = null" />
+    <InsightDialog :row="person" :info="person ? insight.person(person.participant.id) || undefined : undefined" :starting="insight.starting.value" :error="personError"
+                   @close="person = null; personError = ''" @run="runInsight" />
   </div>
 </template>
 
@@ -93,6 +106,10 @@ import ErrorState from './ErrorState.vue'
 import LChip from './LChip.vue'
 import LDialog from './LDialog.vue'
 import AttemptDialog from './AttemptDialog.vue'
+import InsightPanel from './InsightPanel.vue'
+import InsightDialog from './InsightDialog.vue'
+import { isBusy, useInsight } from './useInsight'
+import { notify } from './notice'
 import { KIND_LABEL, RESULT_STATUS, fmtScore, formatWib, todayWib } from '../../utils/leader'
 
 const props = defineProps({ program: Object })
@@ -108,9 +125,33 @@ const error = ref('')
 const passScore = computed(() => props.program.pass_score)
 const topicName = (id) => data.value.topics.find((t) => t.id === id)?.name || ''
 
+const insight = useInsight(() => props.program.id)
+const person = ref(null)
+const personError = ref('')
+const names = computed(() => Object.fromEntries((data.value?.rows || []).map((r) => [r.participant.id, r.participant.name])))
+const openPerson = (id) => { person.value = data.value.rows.find((r) => r.participant.id === id) || null }
+const personLabel = (r) => {
+  const s = insight.person(r.participant.id)
+  if (isBusy(s)) return { text: 'Sedang dianalisis…', tone: 'font-semibold text-[color:var(--ink-soft)]' }
+  if (s?.state === 'failed') return { text: 'Analisis gagal, coba lagi', tone: 'font-bold text-[color:var(--merah)]' }
+  if (s?.data) return { text: s.stale ? 'Analisis perlu diperbarui' : 'Lihat analisis AI', tone: 'font-bold text-[color:var(--biru)]' }
+  return { text: 'Buat analisis AI', tone: 'font-semibold text-[color:var(--ink-soft)]' }
+}
+const runInsight = async (participantId = null) => {
+  personError.value = ''
+  try {
+    await insight.run(participantId)
+    if (!participantId) notify.success('Analisis program dimulai')
+  } catch (e) {
+    if (participantId) personError.value = e.message
+    else notify.error(e.message)
+  }
+}
+
 const load = async () => {
   loading.value = true
   error.value = ''
+  insight.load()
   try {
     data.value = await leaderApi.recap(props.program.id)
   } catch (e) {

@@ -5,6 +5,16 @@
 // 'perbaikan' (bug fix). Tulis dari sudut pandang pengguna, bukan nama file.
 export const CHANGELOG = [
   {
+    version: '1.33.0',
+    date: '2026-12-12',
+    title: 'Analisis AI di Rekap Nilai Calon Kabeng',
+    items: [
+      { type: 'baru', text: 'Rekap Nilai Calon Kabeng: tombol "Buat analisis program" meminta AI membaca nilai tiap materi dan soal yang paling banyak salah, lalu menulis gambaran program, materi yang perlu perhatian, peserta yang perlu dibina lebih dulu, peserta yang paling siap, dan langkah berikutnya.' },
+      { type: 'baru', text: 'Klik nama peserta di Rekap Nilai untuk analisis AI per orang: yang sudah kuat, yang perlu diperbaiki beserta konsep dari soal yang salah, rencana pembinaan, dan kesiapan jadi Kepala Bengkel.' },
+      { type: 'baru', text: 'Bila ada nilai baru setelah analisis dibuat, muncul tanda supaya analisis diperbarui. Nama peserta tidak dikirim ke AI.' },
+    ],
+  },
+  {
     version: '1.32.3',
     date: '2026-12-11',
     title: 'Ringkasan hari saat bengkel tutup',

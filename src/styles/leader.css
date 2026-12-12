@@ -23,6 +23,11 @@
 .ujian button.l-cell:active, .ujian button.l-baris:active { transform: none; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .ujian button.l-cell, .ujian button.l-baris { transition: none; } }
 @media print { .ujian button.l-cell { box-shadow: none; transform: none; } }
+.ujian .l-orang { display: block; width: 100%; min-width: 12rem; min-height: 44px; cursor: pointer; border-radius: 8px; padding: .2rem .4rem; margin: 0 -.4rem; text-align: left; font: inherit; }
+.ujian .l-orang:hover { background: #fffbe0; }
+.ujian .l-orang:hover .l-orang-ket { text-decoration: underline; text-underline-offset: 3px; }
+.ujian .l-orang:active { background: var(--stabilo); }
+.ujian .l-orang:focus-visible { outline: 3px solid var(--biru); outline-offset: 1px; }
 .ujian .l-cell.t-green { background: #d9f2e3; }
 .ujian .l-cell.t-amber { background: #fff6bf; }
 .ujian .l-cell.t-red { background: #ffd6d6; }

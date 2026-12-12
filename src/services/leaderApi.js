@@ -48,6 +48,8 @@ export const leaderApi = {
   attemptFinish: (id) => op('attempt_finish', { id }),
   attemptDelete: (id) => op('attempt_delete', { id }),
   recap: (programId) => op('recap', { program_id: programId }),
+  insight: (programId) => op('insight', { program_id: programId }),
+  insightRun: (programId, participantId = null) => op('insight_run', { program_id: programId, participant_id: participantId }),
   // Kelas Offline: pre-test/post-test, sesi QR, nilai manual
   questionsCopySet: (topicId, quizSet, mode = 'append') => op('questions_copy_set', { topic_id: topicId, quiz_set: quizSet, mode }),
   quizSessionOpen: (topicId, quizSet) => op('quiz_session_open', { topic_id: topicId, quiz_set: quizSet }),
