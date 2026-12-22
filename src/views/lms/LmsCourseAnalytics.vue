@@ -76,7 +76,7 @@
         <div class="clay-card p-5 mb-4">
           <div class="flex items-center justify-between gap-3 mb-4">
             <h2 class="font-semibold text-gray-800">Pre-test vs Post-test</h2>
-            <button v-if="hasPrePost" @click="activeTab = 'prepost'" class="text-xs font-semibold text-blue-600 hover:underline">Rincian per peserta →</button>
+            <button v-if="quizModuleCount" @click="activeTab = 'tests'" class="text-xs font-semibold text-blue-600 hover:underline">Hasil tes per peserta →</button>
           </div>
           <div v-if="!hasPrePost" class="text-sm text-gray-500 bg-gray-50 rounded-xl p-4">
             Kursus ini belum punya modul quiz berperan <b>Pre-test</b> atau <b>Post-test</b>.
@@ -203,8 +203,9 @@
                   <td class="px-3 py-3 text-xs text-gray-600 whitespace-nowrap">{{ fmtDate(p.enrollment_date) }}</td>
                   <td class="px-3 py-3 text-xs text-gray-600 whitespace-nowrap">{{ fmtDate(p.completion_date) }}</td>
                   <td class="px-3 py-3 text-xs text-gray-600 whitespace-nowrap">{{ fmtDate(p.last_activity) }}</td>
-                  <td class="px-3 py-3 text-right">
-                    <button @click="showActivityOf(p)" class="text-xs font-semibold text-blue-600 hover:underline whitespace-nowrap">Aktivitas →</button>
+                  <td class="px-3 py-3 text-right whitespace-nowrap">
+                    <button v-if="quizModuleCount" @click="openTests(p, filteredParticipants)" class="text-xs font-semibold text-[#b70000] hover:underline mr-3">Hasil tes</button>
+                    <button @click="showActivityOf(p)" class="text-xs font-semibold text-blue-600 hover:underline">Aktivitas →</button>
                   </td>
                 </tr>
               </tbody>
@@ -327,47 +328,66 @@
         </div>
       </template>
 
-      <!-- ── PRE / POST ── -->
-      <template v-else-if="isFull && activeTab === 'prepost'">
-        <div v-if="!hasPrePost" class="clay-card p-6 text-sm text-gray-500">
-          Kursus ini belum punya Pre-test / Post-test. Atur di
-          <router-link to="/dashboard/lms/modules" class="text-blue-600 font-semibold hover:underline">Modul &amp; Section</router-link>.
+      <!-- ── HASIL TES ── -->
+      <template v-else-if="isFull && activeTab === 'tests'">
+        <div v-if="!quizModuleCount" class="clay-card p-6 text-sm text-gray-500">
+          Kursus ini belum punya modul quiz. Tambahkan di
+          <router-link to="/dashboard/lms/modules" class="text-blue-600 font-semibold hover:underline">Modul &amp; Section</router-link>,
+          lalu hasil tes peserta muncul di sini.
         </div>
-        <div v-else class="clay-card overflow-hidden">
-          <div class="px-5 py-3 border-b border-gray-100 text-xs text-gray-500">
-            Pre-test memakai nilai <b>percobaan pertama</b>; post-test memakai <b>nilai terbaik</b>. Δ = post − pre.
+        <template v-else>
+          <div class="clay-card p-3 mb-3 flex flex-wrap gap-2">
+            <input v-model="testSearch" aria-label="Cari peserta" placeholder="Cari nama / jabatan..." class="flex-1 min-w-40 text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-300" />
+            <select v-model="testFilter" aria-label="Saring peserta" class="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-300">
+              <option value="">Semua peserta</option>
+              <option value="scored">Sudah punya nilai</option>
+              <option value="unscored">Belum punya nilai</option>
+              <option v-if="hasPrePost" value="essay">Esai belum dinilai</option>
+            </select>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead class="bg-gray-50/80 text-gray-500 text-xs uppercase">
-                <tr>
-                  <th class="px-4 py-3 text-left font-medium">Peserta</th>
-                  <th class="px-3 py-3 text-center font-medium">Pre-test</th>
-                  <th class="px-3 py-3 text-center font-medium">Post-test</th>
-                  <th class="px-3 py-3 text-center font-medium">Δ</th>
-                  <th class="px-3 py-3 text-left font-medium">Waktu Pre</th>
-                  <th class="px-3 py-3 text-left font-medium">Waktu Post</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-100">
-                <tr v-for="p in prePostRows" :key="p.enrollment_id" class="hover:bg-white/60">
-                  <td class="px-4 py-3">
-                    <p class="font-medium text-gray-800">{{ p.name }}</p>
-                    <p class="text-[11px] text-gray-400">{{ p.job || '-' }}</p>
-                  </td>
-                  <td class="px-3 py-3 text-center"><ScoreCell :v="p.pre" /></td>
-                  <td class="px-3 py-3 text-center">
-                    <ScoreCell :v="p.post" />
-                    <p v-if="p.post?.attempts > 1" class="text-[10px] text-gray-400">{{ p.post.attempts }}x coba</p>
-                  </td>
-                  <td class="px-3 py-3 text-center font-bold" :class="deltaClass(p.delta)">{{ fmtDelta(p.delta) }}</td>
-                  <td class="px-3 py-3 text-xs text-gray-600 whitespace-nowrap">{{ fmtDate(p.pre?.date) }}</td>
-                  <td class="px-3 py-3 text-xs text-gray-600 whitespace-nowrap">{{ fmtDate(p.post?.date) }}</td>
-                </tr>
-              </tbody>
-            </table>
+          <div class="clay-card overflow-hidden">
+            <p class="px-5 py-3 border-b border-gray-100 text-xs text-gray-500">
+              Klik <b>Lihat jawaban</b> untuk membuka tiap quiz peserta sampai jawaban per soal.
+              <template v-if="hasPrePost">Pre-test memakai nilai percobaan pertama; post-test memakai nilai terbaik. Δ = post − pre.</template>
+              <template v-else>Nilai = rata-rata nilai terbaik tiap quiz.</template>
+            </p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-gray-50/80 text-gray-500 text-xs uppercase">
+                  <tr>
+                    <th class="px-4 py-3 text-left font-medium">Peserta</th>
+                    <th v-if="data.course.has_pre_test" class="px-3 py-3 text-center font-medium">Pre-test</th>
+                    <th v-if="data.course.has_post_test" class="px-3 py-3 text-center font-medium">Post-test</th>
+                    <th v-if="data.course.has_pre_test && data.course.has_post_test" class="px-3 py-3 text-center font-medium">Δ</th>
+                    <th v-if="!data.course.has_post_test" class="px-3 py-3 text-center font-medium">Nilai</th>
+                    <th class="px-3 py-3 text-left font-medium whitespace-nowrap">Aktivitas Terakhir</th>
+                    <th class="px-3 py-3"><span class="sr-only">Aksi</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                  <tr v-for="p in testRows" :key="p.enrollment_id" class="hover:bg-white/60">
+                    <td class="px-4 py-3">
+                      <button type="button" class="text-left font-medium text-gray-800 hover:text-[#b70000] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 rounded" @click="openTests(p, testRows)">{{ p.name }}</button>
+                      <p class="text-[11px] text-gray-500">{{ p.job || '-' }}</p>
+                    </td>
+                    <td v-if="data.course.has_pre_test" class="px-3 py-3 text-center"><ScoreCell :v="p.pre" /></td>
+                    <td v-if="data.course.has_post_test" class="px-3 py-3 text-center">
+                      <ScoreCell :v="p.post" />
+                      <p v-if="p.post?.attempts > 1" class="text-[11px] text-gray-500">{{ p.post.attempts }}x coba</p>
+                    </td>
+                    <td v-if="data.course.has_pre_test && data.course.has_post_test" class="px-3 py-3 text-center font-bold" :class="deltaClass(p.delta)">{{ fmtDelta(p.delta) }}</td>
+                    <td v-if="!data.course.has_post_test" class="px-3 py-3 text-center font-semibold text-gray-800 tabular-nums">{{ fmtNum(p.score) }}</td>
+                    <td class="px-3 py-3 text-xs text-gray-600 whitespace-nowrap">{{ fmtDate(p.last_activity) }}</td>
+                    <td class="px-3 py-2 text-right">
+                      <button type="button" class="min-h-11 px-3 rounded-lg text-xs font-semibold text-[#b70000] hover:bg-red-50 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300" @click="openTests(p, testRows)">Lihat jawaban</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p v-if="!testRows.length" class="text-sm text-gray-400 text-center py-8">Tidak ada peserta yang cocok dengan pencarian ini.</p>
           </div>
-        </div>
+        </template>
       </template>
 
       <!-- ── MATERI ── -->
@@ -506,12 +526,23 @@
         </div>
       </template>
     </template>
+
+    <ParticipantTestPanel
+      v-if="data && isFull"
+      :participant="testParticipant"
+      :course="data.course"
+      :modules="data.modules"
+      :list="testList"
+      @close="closeTests"
+      @navigate="p => openTests(p, testList)"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, defineComponent, h, onMounted } from 'vue'
+import { ref, computed, watch, defineComponent, h, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import ParticipantTestPanel from '../../components/lms/ParticipantTestPanel.vue'
 import { lmsApi } from '../../services/lmsApi'
 import { ChevronLeftIcon, TrophyIcon, ArrowDownTrayIcon } from '@heroicons/vue/24/outline'
 import { CheckCircleIcon, ForwardIcon } from '@heroicons/vue/20/solid'
@@ -523,7 +554,8 @@ const courseId = computed(() => parseInt(route.params.courseId))
 const loading = ref(true)
 const error = ref('')
 const data = ref(null)
-const activeTab = ref(route.query.tab || 'summary')
+// 'prepost' = nama tab lama, tautan lama tetap mendarat di Hasil Tes.
+const activeTab = ref(route.query.tab === 'prepost' ? 'tests' : (route.query.tab || 'summary'))
 const search = ref('')
 const statusFilter = ref('')
 const activityPerson = ref(null)
@@ -537,8 +569,8 @@ const videoOnlyUnfinished = ref(false)
 const tabs = [
   { key: 'summary', label: 'Ringkasan' },
   { key: 'participants', label: 'Peserta' },
+  { key: 'tests', label: 'Hasil Tes' },
   { key: 'videos', label: 'Tontonan Video' },
-  { key: 'prepost', label: 'Pre / Post-test' },
   { key: 'leaderboard', label: 'Leaderboard' },
   { key: 'modules', label: 'Materi' },
   { key: 'activity', label: 'Aktivitas' },
@@ -651,8 +683,41 @@ function cellTitle(p, c, i) {
   return parts.join(' · ')
 }
 const sortedByName = computed(() => [...(data.value?.participants || [])].sort((a, b) => a.name.localeCompare(b.name)))
-const prePostRows = computed(() => [...(data.value?.participants || [])].sort((a, b) =>
-  (b.delta ?? -999) - (a.delta ?? -999) || a.name.localeCompare(b.name)))
+// ── Hasil tes ─────────────────────────────────────────────────────────
+const quizModuleCount = computed(() => (data.value?.modules || []).filter(m => m.content_type === 'assessment').length)
+const testSearch = ref('')
+const testFilter = ref('')
+const testRows = computed(() => {
+  const q = testSearch.value.trim().toLowerCase()
+  const rows = (data.value?.participants || []).filter(p =>
+    (!q || `${p.name} ${p.job} ${p.department}`.toLowerCase().includes(q))
+    && (testFilter.value !== 'scored' || p.score != null || p.pre)
+    && (testFilter.value !== 'unscored' || (p.score == null && !p.pre))
+    && (testFilter.value !== 'essay' || p.pre?.essay_pending || p.post?.essay_pending))
+  const cmp = data.value?.course?.has_pre_test && data.value?.course?.has_post_test
+    ? (a, b) => (b.delta ?? -999) - (a.delta ?? -999) || a.name.localeCompare(b.name)
+    : comparators.score
+  return rows.sort(cmp)
+})
+
+// Panel jawaban per peserta; peserta yang terbuka disimpan di URL (?peserta=)
+// supaya tombol Kembali dari halaman sesi quiz mengembalikan panel yang sama.
+const testParticipant = ref(null)
+const testList = ref([])
+function openTests(p, list) {
+  testList.value = [...list]
+  testParticipant.value = p
+}
+function closeTests() {
+  testParticipant.value = null
+}
+watch([activeTab, testParticipant], ([tab, p]) => {
+  if (!isFull.value) return
+  const query = { ...route.query, tab }
+  if (p) query.peserta = String(p.enrollment_id)
+  else delete query.peserta
+  if (query.tab !== route.query.tab || query.peserta !== route.query.peserta) router.replace({ query })
+})
 
 const moduleGroups = computed(() => {
   const groups = []
@@ -814,6 +879,9 @@ async function load() {
   error.value = ''
   try {
     data.value = await lmsApi.courseDetailAnalytics(courseId.value)
+    const enrId = parseInt(route.query.peserta)
+    const p = enrId && data.value?.scope === 'full' && data.value.participants.find(x => x.enrollment_id === enrId)
+    if (p) openTests(p, activeTab.value === 'participants' ? filteredParticipants.value : testRows.value)
   } catch (e) {
     error.value = e.message || 'Gagal memuat analitik kursus'
   } finally {

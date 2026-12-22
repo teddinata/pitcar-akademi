@@ -182,6 +182,14 @@
               </button>
               <template v-if="authStore.user?.is_admin">
                 <button
+                  @click="router.push(`/dashboard/lms/courses/${course.id}/analytics?tab=tests`)"
+                  class="px-3 py-1.5 border border-gray-200 rounded-lg text-gray-500 hover:bg-red-50 hover:text-[#b70000] transition-colors"
+                  title="Hasil tes peserta"
+                  aria-label="Hasil tes peserta"
+                >
+                  <ClipboardDocumentCheckIcon class="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+                <button
                   @click="openEditModal(course)"
                   class="px-3 py-1.5 border border-gray-200 rounded-lg text-gray-500 hover:bg-gray-50 transition-colors"
                 >
@@ -364,7 +372,7 @@ import { useAuthStore } from '../../stores/auth'
 import { lmsApi } from '../../services/lmsApi'
 import {
   BookOpenIcon, PlusIcon, PencilIcon, TrashIcon,
-  EyeIcon, EyeSlashIcon, XMarkIcon, ArchiveBoxIcon, UsersIcon, ChartBarIcon, TrophyIcon,
+  EyeIcon, EyeSlashIcon, XMarkIcon, ArchiveBoxIcon, UsersIcon, ChartBarIcon, TrophyIcon, ClipboardDocumentCheckIcon,
 } from '@heroicons/vue/24/outline'
 
 const router = useRouter()

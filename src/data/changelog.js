@@ -5,6 +5,17 @@
 // 'perbaikan' (bug fix). Tulis dari sudut pandang pengguna, bukan nama file.
 export const CHANGELOG = [
   {
+    version: '1.34.0',
+    date: '2026-12-22',
+    title: 'Hasil tes peserta langsung dari kursus',
+    items: [
+      { type: 'baru', text: 'Analitik kursus punya tab Hasil Tes: nilai pre-test, post-test, dan quiz tiap peserta dalam satu tabel. Tombol Lihat jawaban membuka semua quiz peserta itu sampai jawaban per soal, tanpa perlu mencari lewat bank quiz.' },
+      { type: 'baru', text: 'Di panel jawaban, pindah ke peserta berikutnya dengan tombol panah, dan centang Hanya yang salah untuk melihat soal yang perlu dibahas.' },
+      { type: 'baru', text: 'Kartu kursus di daftar Kursus punya tombol Hasil tes untuk admin. Tombol yang sama ada di tab Peserta.' },
+      { type: 'ubah', text: 'Tab Pre / Post-test digabung ke tab Hasil Tes. Tab dan peserta yang sedang dibuka ikut tersimpan di alamat halaman, jadi tombol Kembali tidak lagi membuat Anda tersesat.' },
+    ],
+  },
+  {
     version: '1.33.0',
     date: '2026-12-12',
     title: 'Analisis AI di Rekap Nilai Calon Kabeng',
